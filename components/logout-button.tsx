@@ -3,8 +3,10 @@
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n/client";
 
 export function LogoutButton() {
+  const { t } = useI18n();
   const router = useRouter();
 
   const logout = async () => {
@@ -13,5 +15,5 @@ export function LogoutButton() {
     router.push("/login");
   };
 
-  return <Button onClick={logout}>Logout</Button>;
+  return <Button onClick={logout}>{t.nav.logout}</Button>;
 }

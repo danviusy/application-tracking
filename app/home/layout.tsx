@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
+import { LanguageSwitch } from "@/components/language-switch";
+import { I18nProvider } from "@/lib/i18n/client";
+import { getI18n } from "@/lib/i18n/server";
 
 // Reads the session cookie, so it renders inside <Suspense> (cacheComponents is on).
 async function UserInfo() {
@@ -17,21 +20,38 @@ async function UserInfo() {
   );
 }
 
-// Shared nav for /home, /home/new and /home/[id]/edit
+// Reads the language cookie, so the whole shell renders inside <Suspense>.
+// Everything under /home can call getI18n() / useI18n().
+async function Shell({ children }: { children: React.ReactNode }) {
+  const { locale, t } = await getI18n();
+
+  return (
+    <I18nProvider locale={locale}>
+      <main className="min-h-screen flex flex-col items-center">
+        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
+          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
+            <Link href="/home" className="font-semibold">
+              {t.nav.appTitle}
+            </Link>
+            <div className="flex items-center gap-4">
+              <LanguageSwitch />
+              <Suspense>
+                <UserInfo />
+              </Suspense>
+            </div>
+          </div>
+        </nav>
+        <div className="w-full max-w-5xl p-5 flex flex-col gap-6">{children}</div>
+      </main>
+    </I18nProvider>
+  );
+}
+
+// Shared nav for everything under /home
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen flex flex-col items-center">
-      <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-        <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-          <Link href="/home" className="font-semibold">
-            Application tracking
-          </Link>
-          <Suspense>
-            <UserInfo />
-          </Suspense>
-        </div>
-      </nav>
-      <div className="w-full max-w-5xl p-5 flex flex-col gap-6">{children}</div>
-    </main>
+    <Suspense fallback={null}>
+      <Shell>{children}</Shell>
+    </Suspense>
   );
 }

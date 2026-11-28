@@ -8,6 +8,8 @@ import { ApplicationsMap } from "@/components/applications-map";
 import { SeasonSelect } from "@/components/season-select";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
 import type { Application, Audition, Season } from "@/lib/types";
+import { getI18n } from "@/lib/i18n/server";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 type SearchParams = Promise<{ season?: string; view?: string }>;
 
@@ -23,11 +25,13 @@ type BoardAudition = Pick<Audition, "id" | "date" | "application_id"> & {
 // --- Cards: title + application deadline and/or audition date --------------------------
 
 function Card({
+  t,
   applicationId,
   title,
   deadline,
   auditionDate,
 }: {
+  t: Dictionary;
   applicationId: string;
   title: string;
   deadline?: string | null;
@@ -38,24 +42,24 @@ function Card({
       <Link href={`/home/${applicationId}/edit`} className="text-sm font-medium underline">
         {title}
       </Link>
-      {deadline && <div className="text-xs">Deadline: {deadline}</div>}
-      {auditionDate && <div className="text-xs">Audition: {auditionDate}</div>}
+      {deadline && <div className="text-xs">{t.home.deadline}: {deadline}</div>}
+      {auditionDate && <div className="text-xs">{t.home.audition}: {auditionDate}</div>}
     </li>
   );
 }
 
-function ApplicationColumn({ title, items }: { title: string; items: BoardApplication[] }) {
+function ApplicationColumn({ t, title, items }: { t: Dictionary; title: string; items: BoardApplication[] }) {
   return (
     <section className="border rounded p-3 flex flex-col gap-2">
       <h3 className="font-semibold">
         {title} ({items.length})
       </h3>
       {items.length === 0 ? (
-        <p className="text-sm">None</p>
+        <p className="text-sm">{t.common.none}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((a) => (
-            <Card key={a.id} applicationId={a.id} title={a.company} deadline={a.application_deadline} />
+            <Card t={t} key={a.id} applicationId={a.id} title={a.company} deadline={a.application_deadline} />
           ))}
         </ul>
       )}
@@ -63,18 +67,19 @@ function ApplicationColumn({ title, items }: { title: string; items: BoardApplic
   );
 }
 
-function AuditionColumn({ title, items }: { title: string; items: BoardAudition[] }) {
+function AuditionColumn({ t, title, items }: { t: Dictionary; title: string; items: BoardAudition[] }) {
   return (
     <section className="border rounded p-3 flex flex-col gap-2">
       <h3 className="font-semibold">
         {title} ({items.length})
       </h3>
       {items.length === 0 ? (
-        <p className="text-sm">None</p>
+        <p className="text-sm">{t.common.none}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((au) => (
             <Card
+              t={t}
               key={au.id}
               applicationId={au.application_id}
               title={au.applications.company}
@@ -90,7 +95,7 @@ function AuditionColumn({ title, items }: { title: string; items: BoardAudition[
 
 // --- The board for one season ---------------------------------------------------------
 
-async function SeasonBoard({ season }: { season: Season }) {
+async function SeasonBoard({ season, t }: { season: Season; t: Dictionary }) {
   const supabase = await createClient();
 
   const [{ data: applications }, { data: auditions }] = await Promise.all([
@@ -134,20 +139,20 @@ async function SeasonBoard({ season }: { season: Season }) {
 
   return (
     <>
-      <AuditionColumn title="Upcoming auditions" items={upcomingAuditions} />
+      <AuditionColumn t={t} title={t.home.upcomingAuditions} items={upcomingAuditions} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <ApplicationColumn title="Upcoming – not announced" items={notAnnounced} />
-        <ApplicationColumn title="Upcoming – announced" items={announced} />
-        <ApplicationColumn title="Applied" items={applied} />
+        <ApplicationColumn t={t} title={t.home.notAnnounced} items={notAnnounced} />
+        <ApplicationColumn t={t} title={t.home.announced} items={announced} />
+        <ApplicationColumn t={t} title={t.home.applied} items={applied} />
       </div>
 
       <details className="border rounded p-3">
-        <summary className="font-semibold cursor-pointer">Past activity</summary>
+        <summary className="font-semibold cursor-pointer">{t.home.pastActivity}</summary>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
-          <ApplicationColumn title="Missed applications" items={missed} />
-          <ApplicationColumn title="Denied applications" items={denied} />
-          <AuditionColumn title="Past auditions" items={pastAuditions} />
+          <ApplicationColumn t={t} title={t.home.missed} items={missed} />
+          <ApplicationColumn t={t} title={t.home.denied} items={denied} />
+          <AuditionColumn t={t} title={t.home.pastAuditions} items={pastAuditions} />
         </div>
       </details>
 
@@ -155,10 +160,10 @@ async function SeasonBoard({ season }: { season: Season }) {
         <form action={deleteAllApplications}>
           <input type="hidden" name="season_id" value={season.id} />
           <ConfirmButton
-            message={`Delete ALL applications in "${season.title}"? This cannot be undone.`}
+            message={t.home.confirmDeleteAll(season.title)}
             className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
           >
-            Delete all applications in this season
+            {t.home.deleteAllInSeason}
           </ConfirmButton>
         </form>
       )}
@@ -171,6 +176,7 @@ async function SeasonBoard({ season }: { season: Season }) {
 // Reads cookies + searchParams (request-time data), so it renders inside <Suspense>.
 async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  const { t } = await getI18n();
   const supabase = await createClient();
   const { data: claims, error } = await supabase.auth.getClaims();
 
@@ -188,9 +194,9 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   if (!seasons || seasons.length === 0) {
     return (
       <p className="text-sm">
-        You have no seasons yet.{" "}
+        {t.home.noSeasons}{" "}
         <Link href="/home/seasons/new" className="underline">
-          Create your first season
+          {t.home.createFirstSeason}
         </Link>
       </p>
     );
@@ -204,36 +210,37 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <SeasonSelect seasons={seasons} currentId={season.id} view={view} />
         <Link href={`/home/seasons/${season.id}/edit`} className="underline">
-          Edit season
+          {t.home.editSeason}
         </Link>
         <Link href="/home/seasons/new" className="underline">
-          New season
+          {t.home.newSeason}
         </Link>
         <Link href={`/home/new?season=${season.id}`} className="border rounded px-3 py-1 text-sm">
-          + New application
+          {t.home.newApplication}
         </Link>
       </div>
 
       <div className="text-sm">
-        {view === "list" ? <span>List</span> : <Link href={`/home?season=${season.id}&view=list`} className="underline">List</Link>}
+        {view === "list" ? <span>{t.home.list}</span> : <Link href={`/home?season=${season.id}&view=list`} className="underline">{t.home.list}</Link>}
         {" | "}
-        {view === "map" ? <span>Map</span> : <Link href={`/home?season=${season.id}&view=map`} className="underline">Map</Link>}
+        {view === "map" ? <span>{t.home.map}</span> : <Link href={`/home?season=${season.id}&view=map`} className="underline">{t.home.map}</Link>}
       </div>
 
       {view === "map" ? (
         <ApplicationsMap key={season.id} seasonId={season.id} />
       ) : (
-        <SeasonBoard season={season} />
+        <SeasonBoard season={season} t={t} />
       )}
     </>
   );
 }
 
-export default function HomePage({ searchParams }: { searchParams: SearchParams }) {
+export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
+  const { t } = await getI18n();
   return (
     <>
-      <h1 className="font-bold text-2xl">Home</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <h1 className="font-bold text-2xl">{t.home.title}</h1>
+      <Suspense fallback={<p>{t.common.loading}</p>}>
         <HomeView searchParams={searchParams} />
       </Suspense>
     </>

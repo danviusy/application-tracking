@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { COUNTRIES } from "@/lib/countries";
+import { useMemo, useState } from "react";
+import { countryLabel, countryNames } from "@/lib/countries";
+import { useI18n } from "@/lib/i18n/client";
 import { addApplication, updateApplication } from "@/lib/actions/applications";
 import type { Application, Season } from "@/lib/types";
 import { AddressPicker, type ResolvedPlace } from "@/components/address-picker";
@@ -19,13 +20,16 @@ export function ApplicationForm({
 }) {
   const a = application;
   const isEdit = !!a;
+  const { locale, t } = useI18n();
+  const countryOptions = useMemo(() => countryNames(locale), [locale]);
 
   // The deadline must fall inside the selected season (the database enforces this too)
   const [seasonId, setSeasonId] = useState(a?.season_id ?? defaultSeasonId ?? seasons[0]?.id ?? "");
   const season = seasons.find((s) => s.id === seasonId);
 
   // Controlled so the address picker can react to the country and fill empty city/country
-  const [country, setCountry] = useState(a?.country ?? "");
+  // Shown in the current language; the server saves the English name
+  const [country, setCountry] = useState(countryLabel(a?.country, locale));
   const [city, setCity] = useState(a?.city ?? "");
 
   const onResolved = (place: ResolvedPlace) => {
@@ -40,7 +44,7 @@ export function ApplicationForm({
     >
       {a && <input type="hidden" name="id" value={a.id} />}
 
-      <label htmlFor="season_id" className="text-sm">Season</label>
+      <label htmlFor="season_id" className="text-sm">{t.form.season}</label>
       <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border rounded p-2">
         {seasons.map((s) => (
           <option key={s.id} value={s.id}>
@@ -49,24 +53,24 @@ export function ApplicationForm({
         ))}
       </select>
 
-      <input name="company" defaultValue={a?.company ?? ""} placeholder="Company" required className="border rounded p-2" />
+      <input name="company" defaultValue={a?.company ?? ""} placeholder={t.form.company} required className="border rounded p-2" />
 
       <input
         name="country"
         value={country}
         onChange={(e) => setCountry(e.target.value)}
-        placeholder="Country"
+        placeholder={t.form.country}
         list="country-options"
         autoComplete="off"
         className="border rounded p-2"
       />
       <datalist id="country-options">
-        {COUNTRIES.map((c) => (
+        {countryOptions.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
 
-      <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className="border rounded p-2" />
+      <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.form.city} className="border rounded p-2" />
 
       <AddressPicker
         country={country}
@@ -75,11 +79,11 @@ export function ApplicationForm({
         initialPosition={a?.lat != null && a?.lng != null ? { lat: a.lat, lng: a.lng } : null}
         onResolved={onResolved}
       />
-      <input name="website_url" type="url" defaultValue={a?.website_url ?? ""} placeholder="Website" className="border rounded p-2" />
-      <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder="Audition link" className="border rounded p-2" />
-      <input name="instagram" defaultValue={a?.instagram ?? ""} placeholder="Instagram" className="border rounded p-2" />
+      <input name="website_url" type="url" defaultValue={a?.website_url ?? ""} placeholder={t.form.website} className="border rounded p-2" />
+      <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border rounded p-2" />
+      <input name="instagram" defaultValue={a?.instagram ?? ""} placeholder={t.form.instagram} className="border rounded p-2" />
 
-      <label className="text-sm">Application deadline</label>
+      <label className="text-sm">{t.form.deadline}</label>
       <input
         name="application_deadline"
         type="date"
@@ -89,21 +93,21 @@ export function ApplicationForm({
         className="border rounded p-2"
       />
 
-      <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder="Notes" className="border rounded p-2" />
+      <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border rounded p-2" />
 
       <label className="flex gap-2 items-center">
-        <input name="applied" type="checkbox" defaultChecked={a?.applied ?? false} /> Applied
+        <input name="applied" type="checkbox" defaultChecked={a?.applied ?? false} /> {t.form.applied}
       </label>
       <label className="flex gap-2 items-center">
-        <input name="announced" type="checkbox" defaultChecked={a?.announced ?? false} /> Announced
+        <input name="announced" type="checkbox" defaultChecked={a?.announced ?? false} /> {t.form.announced}
       </label>
 
       <div className="flex gap-3 items-center">
         <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
-          {isEdit ? "Save changes" : "Add application"}
+          {isEdit ? t.form.saveChanges : t.form.addApplication}
         </button>
         <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
-          Cancel
+          {t.common.cancel}
         </Link>
       </div>
     </form>

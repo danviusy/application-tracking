@@ -11,18 +11,12 @@ import {
   resetAnswer,
 } from "@/lib/actions/applications";
 import type { Application, ApplicationEvent, Audition, Season } from "@/lib/types";
+import { getI18n } from "@/lib/i18n/server";
 
-const EVENT_LABELS: Record<ApplicationEvent["type"], string> = {
-  applied: "Applied",
-  unapplied: "Marked as not applied",
-  accepted: "Accepted to audition",
-  denied: "Denied",
-  answer_reset: "Answer reset",
-  audition_added: "Audition added",
-};
 
 async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { locale, t } = await getI18n();
   const supabase = await createClient();
 
   const { data: application } = await supabase
@@ -56,46 +50,46 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
 
   const status =
     application.accepted === true
-      ? "Accepted to audition"
+      ? t.edit.statusAccepted
       : application.accepted === false
-        ? "Denied"
-        : "No answer yet";
+        ? t.edit.statusDenied
+        : t.edit.statusNone;
 
   return (
     <>
       <ApplicationForm application={application} seasons={seasons ?? []} />
 
       <section className="border rounded p-3 flex flex-col gap-2">
-        <h2 className="font-semibold text-lg">Answer</h2>
-        <p className="text-sm">Status: {status}</p>
+        <h2 className="font-semibold text-lg">{t.edit.answer}</h2>
+        <p className="text-sm">{t.edit.status}: {status}</p>
 
         {/* Accepted to audition: sets accepted = true and adds an audition (can be used again for another round) */}
         <form action={acceptToAudition} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={application.id} />
-          <label htmlFor="audition_date" className="text-sm">Audition date</label>
+          <label htmlFor="audition_date" className="text-sm">{t.edit.auditionDate}</label>
           <input id="audition_date" name="audition_date" type="date" required className="border rounded p-1" />
           <button type="submit" className="border rounded px-3 py-1 text-sm">
-            {application.accepted === true ? "Add another audition" : "Accepted to audition"}
+            {application.accepted === true ? t.edit.addAnotherAudition : t.edit.acceptedToAudition}
           </button>
         </form>
 
         {application.accepted !== false && (
           <form action={denyApplication}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit" className="border rounded px-3 py-1 text-sm">Denied</button>
+            <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.denied}</button>
           </form>
         )}
 
         {application.accepted !== null && (
           <form action={resetAnswer}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit" className="border rounded px-3 py-1 text-sm">Reset answer</button>
+            <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.resetAnswer}</button>
           </form>
         )}
       </section>
 
       <section className="border rounded p-3 flex flex-col gap-2">
-        <h2 className="font-semibold text-lg">Auditions</h2>
+        <h2 className="font-semibold text-lg">{t.edit.auditions}</h2>
         {auditions && auditions.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {auditions.map((au) => (
@@ -104,30 +98,30 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
                 <form action={deleteAudition}>
                   <input type="hidden" name="id" value={au.id} />
                   <input type="hidden" name="application_id" value={application.id} />
-                  <ConfirmButton message={`Delete the audition on ${au.date}?`} className="text-sm text-red-600">
-                    Delete
+                  <ConfirmButton message={t.edit.confirmDeleteAudition(au.date)} className="text-sm text-red-600">
+                    {t.common.delete}
                   </ConfirmButton>
                 </form>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm">None</p>
+          <p className="text-sm">{t.common.none}</p>
         )}
       </section>
 
       <section className="border rounded p-3 flex flex-col gap-2">
-        <h2 className="font-semibold text-lg">History</h2>
+        <h2 className="font-semibold text-lg">{t.edit.history}</h2>
         {events && events.length > 0 ? (
           <ul className="flex flex-col gap-1 text-sm">
             {events.map((ev) => (
               <li key={ev.id}>
-                {new Date(ev.created_at).toLocaleString()} – {EVENT_LABELS[ev.type]}
+                {new Date(ev.created_at).toLocaleString(locale === "no" ? "nb-NO" : "en-GB")} – {t.edit.events[ev.type]}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm">No history yet</p>
+          <p className="text-sm">{t.edit.noHistory}</p>
         )}
       </section>
 
@@ -135,25 +129,26 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         <input type="hidden" name="id" value={application.id} />
         <input type="hidden" name="season_id" value={application.season_id} />
         <ConfirmButton
-          message={`Delete ${application.company}? This also deletes its auditions and history.`}
+          message={t.edit.confirmDeleteApplication(application.company)}
           className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
         >
-          Delete application
+          {t.edit.deleteApplication}
         </ConfirmButton>
       </form>
     </>
   );
 }
 
-export default function EditApplicationPage({
+export default async function EditApplicationPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getI18n();
   return (
     <>
-      <h1 className="font-bold text-2xl">Edit application</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <h1 className="font-bold text-2xl">{t.edit.title}</h1>
+      <Suspense fallback={<p>{t.common.loading}</p>}>
         <EditContent params={params} />
       </Suspense>
     </>

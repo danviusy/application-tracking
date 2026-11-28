@@ -3,8 +3,10 @@
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
 
 export function GoogleSignInButton() {
+  const { t } = useI18n();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,7 @@ export function GoogleSignInButton() {
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
           />
         </svg>
-        {isLoading ? "Redirecting..." : "Continue with Google"}
+        {isLoading ? t.login.redirecting : t.login.continueWithGoogle}
       </Button>
       {error && <p className="text-sm text-red-500">{error}</p>}
     </div>

@@ -9,7 +9,8 @@ import {
   type MapMouseEvent,
 } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState } from "react";
-import { COUNTRIES } from "@/lib/countries";
+import { countryLabel, matchCountry } from "@/lib/countries";
+import { useI18n } from "@/lib/i18n/client";
 import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, WORLD_CENTER } from "@/lib/maps";
 
 const MAP_ID = "address-picker";
@@ -28,11 +29,13 @@ type Props = {
 };
 
 export function AddressPicker(props: Props) {
+  const { locale, t } = useI18n();
   if (!GOOGLE_MAPS_API_KEY) {
-    return <p>Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.local to enable the address picker.</p>;
+    return <p className="text-sm">{t.address.missingKey}</p>;
   }
   return (
-    <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
+    // `language` makes Google return addresses and suggestions in the UI language
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language={locale}>
       <AddressPickerInner {...props} />
     </APIProvider>
   );
@@ -45,6 +48,7 @@ function AddressPickerInner({
   initialPosition,
   onResolved,
 }: Props) {
+  const { locale, t } = useI18n();
   const map = useMap(MAP_ID);
   const placesLib = useMapsLibrary("places");
   const geocodingLib = useMapsLibrary("geocoding");
@@ -115,7 +119,7 @@ function AddressPickerInner({
 
     onResolved?.({
       city: componentOf(place.addressComponents, "locality", "postal_town"),
-      country: componentOf(place.addressComponents, "country"),
+      country: countryLabel(matchCountry(componentOf(place.addressComponents, "country"))?.country.en, locale) || null,
     });
   };
 
@@ -133,7 +137,7 @@ function AddressPickerInner({
       setPlaceId(best.place_id);
       onResolved?.({
         city: legacyComponentOf(best.address_components, "locality", "postal_town"),
-        country: legacyComponentOf(best.address_components, "country"),
+        country: countryLabel(matchCountry(legacyComponentOf(best.address_components, "country"))?.country.en, locale) || null,
       });
     } catch {
       // No address for this spot (e.g. open sea): keep the coordinates, leave address as is
@@ -155,11 +159,13 @@ function AddressPickerInner({
     const changed = previousCountry.current !== country;
     previousCountry.current = country;
     if (!changed || address.trim() || !geocoder.current) return;
-    if (!COUNTRIES.includes(country)) return; // wait until a full country name is typed/picked
+    // Wait until a full country name (English, Norwegian or alias like "England") is typed/picked
+    const match = matchCountry(country);
+    if (!match) return;
 
     let cancelled = false;
     geocoder.current
-      .geocode({ address: country })
+      .geocode({ address: country, componentRestrictions: { country: match.country.code } })
       .then(({ results }) => {
         const best = results[0];
         if (cancelled || !best) return;
@@ -168,7 +174,13 @@ function AddressPickerInner({
         if (best.geometry.viewport) map?.fitBounds(best.geometry.viewport);
         else map?.panTo(loc);
       })
-      .catch(() => {});
+      .catch(() => {
+        // Geocoding failed: fall back to the centre point from the countries file
+        if (cancelled || !match.position) return;
+        setPosition(match.position);
+        map?.panTo(match.position);
+        map?.setZoom(5);
+      });
     return () => {
       cancelled = true;
     };
@@ -186,13 +198,13 @@ function AddressPickerInner({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="address" className="text-sm">Address</label>
+      <label htmlFor="address" className="text-sm">{t.address.label}</label>
       <input
         id="address"
         name="address"
         value={address}
         onChange={(e) => onAddressInput(e.target.value)}
-        placeholder="Start typing an address, or click the map"
+        placeholder={t.address.placeholder}
         autoComplete="off"
         className="border rounded p-2"
       />
@@ -233,7 +245,7 @@ function AddressPickerInner({
 
       {position && (
         <button type="button" onClick={clear} className="text-sm underline self-start">
-          Clear location
+          {t.address.clear}
         </button>
       )}
     </div>
@@ -246,7 +258,8 @@ function componentOf(
   ...types: string[]
 ): string | null {
   const c = components?.find((c) => types.some((t) => c.types.includes(t)));
-  return c?.longText ?? null;
+  // Countries: the ISO code ("NO") is language independent, so prefer it
+  return (types.includes("country") ? c?.shortText : c?.longText) ?? null;
 }
 
 // Geocoder (legacy) address components
@@ -255,5 +268,5 @@ function legacyComponentOf(
   ...types: string[]
 ): string | null {
   const c = components.find((c) => types.some((t) => c.types.includes(t)));
-  return c?.long_name ?? null;
+  return (types.includes("country") ? c?.short_name : c?.long_name) ?? null;
 }
