@@ -30,3 +30,29 @@ export async function addApplication(formData: FormData) {
 
   revalidatePath("/home"); // re-renders /home so the new row shows up
 }
+
+export async function deleteApplication(formData: FormData) {
+  const supabase = await createClient();
+  const id = formData.get("id")?.toString();
+  if (!id) return;
+
+  const { error } = await supabase.from("applications").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/home");
+}
+
+export async function deleteAllApplications() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) return;
+
+  const { error } = await supabase
+    .from("applications")
+    .delete()
+    .eq("user_id", data.claims.sub);
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/home");
+}

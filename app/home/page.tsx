@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
-import { addApplication } from "./actions";
+import { addApplication, deleteApplication, deleteAllApplications } from "./actions";
+import { ConfirmButton } from "@/components/confirm-button";
 import { COUNTRIES } from "@/lib/countries";
+
 
 // Reads cookies + database, so it must render inside <Suspense> (cacheComponents is on).
 async function HomeContent() {
@@ -74,9 +76,46 @@ async function HomeContent() {
           </button>
         </form>
 
-        <pre className="text-xs overflow-auto">
-          {JSON.stringify(applications, null, 2)}
-        </pre>
+        <div className="flex flex-col gap-2">
+          <div className="flex justify-between items-center">
+            <h2 className="font-semibold text-lg">My applications</h2>
+
+            {applications && applications.length > 0 && (
+              <form action={deleteAllApplications}>
+                <ConfirmButton
+                  message="Delete ALL your applications? This cannot be undone."
+                  className="text-sm text-red-600 border border-red-600 rounded px-3 py-1"
+                >
+                  Delete all
+                </ConfirmButton>
+              </form>
+            )}
+          </div>
+
+          {applications?.length === 0 && <p className="text-sm">No applications yet.</p>}
+
+          <ul className="flex flex-col gap-2">
+            {applications?.map((app) => (
+              <li key={app.id} className="border rounded p-3 flex justify-between items-center">
+                <span>
+                  {app.company}
+                  {app.city && `, ${app.city}`}
+                  {app.country && `, ${app.country}`}
+                </span>
+
+                <form action={deleteApplication}>
+                  <input type="hidden" name="id" value={app.id} />
+                  <ConfirmButton
+                    message={`Delete ${app.company}?`}
+                    className="text-sm text-red-600"
+                  >
+                    Delete
+                  </ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </>
   );
