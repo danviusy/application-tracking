@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
 import { addApplication } from "./actions";
+import { COUNTRIES } from "@/lib/countries";
 
 // Reads cookies + database, so it must render inside <Suspense> (cacheComponents is on).
 async function HomeContent() {
@@ -36,7 +37,18 @@ async function HomeContent() {
 
         <form action={addApplication} className="flex flex-col gap-2 max-w-md">
           <input name="company" placeholder="Company" required className="border rounded p-2" />
-          <input name="country" placeholder="Country" className="border rounded p-2" />
+          <input
+            name="country"
+            placeholder="Country"
+            list="country-options"
+            autoComplete="off"
+            className="border rounded p-2"
+          />
+          <datalist id="country-options">
+            {COUNTRIES.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
           <input name="city" placeholder="City" className="border rounded p-2" />
           <input name="website_url" type="url" placeholder="Website" className="border rounded p-2" />
           <input name="audition_url" type="url" placeholder="Audition link" className="border rounded p-2" />
