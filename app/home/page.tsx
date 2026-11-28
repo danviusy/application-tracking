@@ -1,24 +1,26 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
 import { addApplication } from "./actions";
 
-export default async function HomePage() {
+// Reads cookies + database, so it must render inside <Suspense> (cacheComponents is on).
+async function HomeContent() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
-
-  const { data: applications } = await supabase
-  .from("applications")
-  .select("*")
-  .order("application_deadline", { ascending: true });
 
   // Proxy already guards this route; this is a second line of defence.
   if (error || !data?.claims) {
     redirect("/login");
   }
 
+  const { data: applications } = await supabase
+    .from("applications")
+    .select("*")
+    .order("application_deadline", { ascending: true });
+
   return (
-    <main className="min-h-screen flex flex-col items-center">
+    <>
       <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
         <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
           <span className="font-semibold">Application tracking</span>
@@ -27,6 +29,11 @@ export default async function HomePage() {
             <LogoutButton />
           </div>
         </div>
+      </nav>
+
+      <div className="w-full max-w-5xl p-5 flex flex-col gap-6">
+        <h1 className="font-bold text-2xl">Home</h1>
+
         <form action={addApplication} className="flex flex-col gap-2 max-w-md">
           <input name="company" placeholder="Company" required className="border rounded p-2" />
           <input name="country" placeholder="Country" className="border rounded p-2" />
@@ -54,10 +61,21 @@ export default async function HomePage() {
             Add
           </button>
         </form>
-      </nav>
-      <div className="w-full max-w-5xl p-5">
-        <h1 className="font-bold text-2xl">Home</h1>
+
+        <pre className="text-xs overflow-auto">
+          {JSON.stringify(applications, null, 2)}
+        </pre>
       </div>
+    </>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <main className="min-h-screen flex flex-col items-center">
+      <Suspense fallback={<p className="p-5">Loading…</p>}>
+        <HomeContent />
+      </Suspense>
     </main>
   );
 }
