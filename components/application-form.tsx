@@ -4,13 +4,25 @@ import Link from "next/link";
 import { useState } from "react";
 import { COUNTRIES } from "@/lib/countries";
 import { addApplication, updateApplication } from "@/lib/actions/applications";
-import type { Application } from "@/lib/types";
+import type { Application, Season } from "@/lib/types";
 import { AddressPicker, type ResolvedPlace } from "@/components/address-picker";
 
 // No `application` passed → create mode. Passed → edit mode.
-export function ApplicationForm({ application }: { application?: Application }) {
+export function ApplicationForm({
+  application,
+  seasons,
+  defaultSeasonId,
+}: {
+  application?: Application;
+  seasons: Season[];
+  defaultSeasonId?: string;
+}) {
   const a = application;
   const isEdit = !!a;
+
+  // The deadline must fall inside the selected season (the database enforces this too)
+  const [seasonId, setSeasonId] = useState(a?.season_id ?? defaultSeasonId ?? seasons[0]?.id ?? "");
+  const season = seasons.find((s) => s.id === seasonId);
 
   // Controlled so the address picker can react to the country and fill empty city/country
   const [country, setCountry] = useState(a?.country ?? "");
@@ -27,6 +39,15 @@ export function ApplicationForm({ application }: { application?: Application }) 
       className="flex flex-col gap-2 max-w-md"
     >
       {a && <input type="hidden" name="id" value={a.id} />}
+
+      <label htmlFor="season_id">Season</label>
+      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required>
+        {seasons.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.title} ({s.start_date} – {s.end_date})
+          </option>
+        ))}
+      </select>
 
       <input name="company" defaultValue={a?.company ?? ""} placeholder="Company" required className="border rounded p-2" />
 
@@ -59,10 +80,14 @@ export function ApplicationForm({ application }: { application?: Application }) 
       <input name="instagram" defaultValue={a?.instagram ?? ""} placeholder="Instagram" className="border rounded p-2" />
 
       <label className="text-sm">Application deadline</label>
-      <input name="application_deadline" type="date" defaultValue={a?.application_deadline ?? ""} className="border rounded p-2" />
-
-      <label className="text-sm">Audition date</label>
-      <input name="audition_date" type="date" defaultValue={a?.audition_date ?? ""} className="border rounded p-2" />
+      <input
+        name="application_deadline"
+        type="date"
+        defaultValue={a?.application_deadline ?? ""}
+        min={season?.start_date}
+        max={season?.end_date}
+        className="border rounded p-2"
+      />
 
       <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder="Notes" className="border rounded p-2" />
 
@@ -77,7 +102,7 @@ export function ApplicationForm({ application }: { application?: Application }) 
         <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
           {isEdit ? "Save changes" : "Add application"}
         </button>
-        <Link href="/home" className="text-sm underline">
+        <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
           Cancel
         </Link>
       </div>

@@ -2,119 +2,215 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { deleteApplication, deleteAllApplications } from "@/lib/actions/applications";
+import { deleteAllApplications } from "@/lib/actions/applications";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ApplicationsMap } from "@/components/applications-map";
-import type { Application } from "@/lib/types";
+import { SeasonSelect } from "@/components/season-select";
+import { pickDefaultSeason, todayISO } from "@/lib/seasons";
+import type { Application, Audition, Season } from "@/lib/types";
 
-const PAGE_SIZE = 20;
+type SearchParams = Promise<{ season?: string; view?: string }>;
 
-type SearchParams = Promise<{ view?: string; page?: string }>;
+type BoardApplication = Pick<
+  Application,
+  "id" | "company" | "applied" | "announced" | "accepted" | "application_deadline"
+>;
 
-type ListRow = Pick<Application, "id" | "company" | "city" | "country" | "address" | "application_deadline">;
+type BoardAudition = Pick<Audition, "id" | "date" | "application_id"> & {
+  applications: Pick<Application, "company" | "application_deadline" | "season_id">;
+};
 
-// Reads cookies + database, so it must render inside <Suspense> (cacheComponents is on).
-async function ApplicationList({ page }: { page: number }) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+// --- Cards: title + application deadline and/or audition date --------------------------
 
-  // Proxy already guards this route; this is a second line of defence.
-  if (error || !data?.claims) {
-    redirect("/login");
-  }
-
-  const from = (page - 1) * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
-
-  // Only the columns the list shows; `count: "exact"` returns the total for pagination.
-  const { data: applications, count } = await supabase
-    .from("applications")
-    .select("id, company, city, country, address, application_deadline", { count: "exact" })
-    .order("application_deadline", { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .order("id") // tie-breaker so pages never overlap or skip rows
-    .range(from, to)
-    .overrideTypes<ListRow[], { merge: false }>();
-
-  const total = count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
+function Card({
+  applicationId,
+  title,
+  deadline,
+  auditionDate,
+}: {
+  applicationId: string;
+  title: string;
+  deadline?: string | null;
+  auditionDate?: string | null;
+}) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex justify-between items-center">
-        <h2 className="font-semibold text-lg">My applications</h2>
-
-        {total > 0 && (
-          <form action={deleteAllApplications}>
-            <ConfirmButton
-              message="Delete ALL your applications? This cannot be undone."
-              className="text-sm text-red-600 border border-red-600 rounded px-3 py-1"
-            >
-              Delete all
-            </ConfirmButton>
-          </form>
-        )}
-      </div>
-
-      {total === 0 && <p className="text-sm">No applications yet.</p>}
-      {total > 0 && applications?.length === 0 && (
-        <p>
-          This page is empty. <Link href="/home?view=list&page=1">Go to page 1</Link>
-        </p>
-      )}
-
-      <ul className="flex flex-col gap-2">
-        {applications?.map((app) => (
-          <li key={app.id} className="border rounded p-3 flex justify-between items-center">
-            <span>
-              {app.company}
-              {app.city && `, ${app.city}`}
-              {app.country && `, ${app.country}`}
-            </span>
-
-            <div className="flex gap-3 items-center">
-              <Link href={`/home/${app.id}/edit`} className="text-sm underline">
-                Edit
-              </Link>
-              <form action={deleteApplication}>
-                <input type="hidden" name="id" value={app.id} />
-                <ConfirmButton message={`Delete ${app.company}?`} className="text-sm text-red-600">
-                  Delete
-                </ConfirmButton>
-              </form>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {total > PAGE_SIZE && (
-        <nav aria-label="Pagination">
-          {page > 1 ? <Link href={`/home?view=list&page=${page - 1}`}>Previous</Link> : <span>Previous</span>}
-          <span>
-            Page {page} of {totalPages} ({total} applications)
-          </span>
-          {page < totalPages ? <Link href={`/home?view=list&page=${page + 1}`}>Next</Link> : <span>Next</span>}
-        </nav>
-      )}
-    </div>
+    <li>
+      <Link href={`/home/${applicationId}/edit`}>{title}</Link>
+      {deadline && <div>Deadline: {deadline}</div>}
+      {auditionDate && <div>Audition: {auditionDate}</div>}
+    </li>
   );
 }
 
-// Reads searchParams (request-time data), so it also renders inside <Suspense>.
+function ApplicationColumn({ title, items }: { title: string; items: BoardApplication[] }) {
+  return (
+    <section>
+      <h3>
+        {title} ({items.length})
+      </h3>
+      {items.length === 0 ? (
+        <p>None</p>
+      ) : (
+        <ul>
+          {items.map((a) => (
+            <Card key={a.id} applicationId={a.id} title={a.company} deadline={a.application_deadline} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AuditionColumn({ title, items }: { title: string; items: BoardAudition[] }) {
+  return (
+    <section>
+      <h3>
+        {title} ({items.length})
+      </h3>
+      {items.length === 0 ? (
+        <p>None</p>
+      ) : (
+        <ul>
+          {items.map((au) => (
+            <Card
+              key={au.id}
+              applicationId={au.application_id}
+              title={au.applications.company}
+              deadline={au.applications.application_deadline}
+              auditionDate={au.date}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// --- The board for one season ---------------------------------------------------------
+
+async function SeasonBoard({ season }: { season: Season }) {
+  const supabase = await createClient();
+
+  const [{ data: applications }, { data: auditions }] = await Promise.all([
+    supabase
+      .from("applications")
+      .select("id, company, applied, announced, accepted, application_deadline")
+      .eq("season_id", season.id)
+      .order("application_deadline", { ascending: true, nullsFirst: false })
+      .order("company")
+      .overrideTypes<BoardApplication[], { merge: false }>(),
+    supabase
+      .from("auditions")
+      .select("id, date, application_id, applications!inner(company, application_deadline, season_id)")
+      .eq("applications.season_id", season.id)
+      .order("date", { ascending: true })
+      .overrideTypes<BoardAudition[], { merge: false }>(),
+  ]);
+
+  const today = todayISO();
+  const apps = applications ?? [];
+  const auds = auditions ?? [];
+
+  // Every application lands in exactly one bucket. Accepted ones show up via their auditions.
+  const notAnnounced: BoardApplication[] = [];
+  const announced: BoardApplication[] = [];
+  const applied: BoardApplication[] = [];
+  const missed: BoardApplication[] = [];
+  const denied: BoardApplication[] = [];
+
+  for (const a of apps) {
+    if (a.accepted === false) denied.push(a);
+    else if (a.accepted === true) continue;
+    else if (a.applied) applied.push(a);
+    else if (a.application_deadline && a.application_deadline < today) missed.push(a);
+    else if (a.announced) announced.push(a);
+    else notAnnounced.push(a);
+  }
+
+  const upcomingAuditions = auds.filter((au) => au.date >= today);
+  const pastAuditions = auds.filter((au) => au.date < today).reverse(); // most recent first
+
+  return (
+    <>
+      <AuditionColumn title="Upcoming auditions" items={upcomingAuditions} />
+
+      <div>
+        <ApplicationColumn title="Upcoming – not announced" items={notAnnounced} />
+        <ApplicationColumn title="Upcoming – announced" items={announced} />
+        <ApplicationColumn title="Applied" items={applied} />
+      </div>
+
+      <details>
+        <summary>Past activity</summary>
+        <div>
+          <ApplicationColumn title="Missed applications" items={missed} />
+          <ApplicationColumn title="Denied applications" items={denied} />
+          <AuditionColumn title="Past auditions" items={pastAuditions} />
+        </div>
+      </details>
+
+      {apps.length > 0 && (
+        <form action={deleteAllApplications}>
+          <input type="hidden" name="season_id" value={season.id} />
+          <ConfirmButton message={`Delete ALL applications in "${season.title}"? This cannot be undone.`}>
+            Delete all applications in this season
+          </ConfirmButton>
+        </form>
+      )}
+    </>
+  );
+}
+
+// --- Page -----------------------------------------------------------------------------
+
+// Reads cookies + searchParams (request-time data), so it renders inside <Suspense>.
 async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  const supabase = await createClient();
+  const { data: claims, error } = await supabase.auth.getClaims();
+
+  // Proxy already guards this route; this is a second line of defence.
+  if (error || !claims?.claims) {
+    redirect("/login");
+  }
+
+  const { data: seasons } = await supabase
+    .from("seasons")
+    .select("*")
+    .order("start_date", { ascending: false })
+    .overrideTypes<Season[], { merge: false }>();
+
+  if (!seasons || seasons.length === 0) {
+    return (
+      <p>
+        You have no seasons yet. <Link href="/home/seasons/new">Create your first season</Link>
+      </p>
+    );
+  }
+
+  const season = seasons.find((s) => s.id === params.season) ?? pickDefaultSeason(seasons, todayISO())!;
   const view = params.view === "map" ? "map" : "list";
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
   return (
     <>
       <div>
-        {view === "list" ? <span>List</span> : <Link href="/home?view=list">List</Link>}
-        {" | "}
-        {view === "map" ? <span>Map</span> : <Link href="/home?view=map">Map</Link>}
+        <SeasonSelect seasons={seasons} currentId={season.id} view={view} />
+        <Link href={`/home/seasons/${season.id}/edit`}>Edit season</Link>
+        <Link href="/home/seasons/new">New season</Link>
+        <Link href={`/home/new?season=${season.id}`}>+ New application</Link>
       </div>
 
-      {view === "map" ? <ApplicationsMap /> : <ApplicationList page={page} />}
+      <div>
+        {view === "list" ? <span>List</span> : <Link href={`/home?season=${season.id}&view=list`}>List</Link>}
+        {" | "}
+        {view === "map" ? <span>Map</span> : <Link href={`/home?season=${season.id}&view=map`}>Map</Link>}
+      </div>
+
+      {view === "map" ? (
+        <ApplicationsMap key={season.id} seasonId={season.id} />
+      ) : (
+        <SeasonBoard season={season} />
+      )}
     </>
   );
 }
@@ -122,13 +218,7 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
 export default function HomePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <div className="flex justify-between items-center">
-        <h1 className="font-bold text-2xl">Home</h1>
-        <Link href="/home/new" className="bg-foreground text-background rounded p-2 px-4 text-sm">
-          + New application
-        </Link>
-      </div>
-
+      <h1 className="font-bold text-2xl">Home</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <HomeView searchParams={searchParams} />
       </Suspense>

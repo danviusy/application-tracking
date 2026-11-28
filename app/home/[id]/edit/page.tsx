@@ -2,7 +2,24 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ApplicationForm } from "@/components/application-form";
-import type { Application } from "@/lib/types";
+import { ConfirmButton } from "@/components/confirm-button";
+import {
+  acceptToAudition,
+  deleteApplication,
+  deleteAudition,
+  denyApplication,
+  resetAnswer,
+} from "@/lib/actions/applications";
+import type { Application, ApplicationEvent, Audition, Season } from "@/lib/types";
+
+const EVENT_LABELS: Record<ApplicationEvent["type"], string> = {
+  applied: "Applied",
+  unapplied: "Marked as not applied",
+  accepted: "Accepted to audition",
+  denied: "Denied",
+  answer_reset: "Answer reset",
+  audition_added: "Audition added",
+};
 
 async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,7 +34,110 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   // Not found, invalid id, or someone else's row (RLS hides it) → 404
   if (!application) notFound();
 
-  return <ApplicationForm application={application} />;
+  const [{ data: seasons }, { data: auditions }, { data: events }] = await Promise.all([
+    supabase
+      .from("seasons")
+      .select("*")
+      .order("start_date", { ascending: false })
+      .overrideTypes<Season[], { merge: false }>(),
+    supabase
+      .from("auditions")
+      .select("*")
+      .eq("application_id", id)
+      .order("date")
+      .overrideTypes<Audition[], { merge: false }>(),
+    supabase
+      .from("application_events")
+      .select("*")
+      .eq("application_id", id)
+      .order("created_at", { ascending: false })
+      .overrideTypes<ApplicationEvent[], { merge: false }>(),
+  ]);
+
+  const status =
+    application.accepted === true
+      ? "Accepted to audition"
+      : application.accepted === false
+        ? "Denied"
+        : "No answer yet";
+
+  return (
+    <>
+      <ApplicationForm application={application} seasons={seasons ?? []} />
+
+      <section>
+        <h2>Answer</h2>
+        <p>Status: {status}</p>
+
+        {/* Accepted to audition: sets accepted = true and adds an audition (can be used again for another round) */}
+        <form action={acceptToAudition}>
+          <input type="hidden" name="id" value={application.id} />
+          <label htmlFor="audition_date">Audition date</label>
+          <input id="audition_date" name="audition_date" type="date" required />
+          <button type="submit">
+            {application.accepted === true ? "Add another audition" : "Accepted to audition"}
+          </button>
+        </form>
+
+        {application.accepted !== false && (
+          <form action={denyApplication}>
+            <input type="hidden" name="id" value={application.id} />
+            <button type="submit">Denied</button>
+          </form>
+        )}
+
+        {application.accepted !== null && (
+          <form action={resetAnswer}>
+            <input type="hidden" name="id" value={application.id} />
+            <button type="submit">Reset answer</button>
+          </form>
+        )}
+      </section>
+
+      <section>
+        <h2>Auditions</h2>
+        {auditions && auditions.length > 0 ? (
+          <ul>
+            {auditions.map((au) => (
+              <li key={au.id}>
+                {au.date}
+                <form action={deleteAudition}>
+                  <input type="hidden" name="id" value={au.id} />
+                  <input type="hidden" name="application_id" value={application.id} />
+                  <ConfirmButton message={`Delete the audition on ${au.date}?`}>Delete</ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>None</p>
+        )}
+      </section>
+
+      <section>
+        <h2>History</h2>
+        {events && events.length > 0 ? (
+          <ul>
+            {events.map((ev) => (
+              <li key={ev.id}>
+                {new Date(ev.created_at).toLocaleString()} – {EVENT_LABELS[ev.type]}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No history yet</p>
+        )}
+      </section>
+
+      <form action={deleteApplication}>
+        <input type="hidden" name="id" value={application.id} />
+        <input type="hidden" name="season_id" value={application.season_id} />
+        <ConfirmButton message={`Delete ${application.company}? This also deletes its auditions and history.`}>
+          Delete application
+        </ConfirmButton>
+      </form>
+    </>
+  );
 }
 
 export default function EditApplicationPage({

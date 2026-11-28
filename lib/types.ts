@@ -1,6 +1,7 @@
 export type Application = {
   id: string;
   user_id: string;
+  season_id: string;
   company: string;
   country: string | null;
   city: string | null;
@@ -13,17 +14,17 @@ export type Application = {
   audition_url: string | null;
   instagram: string | null;
   application_deadline: string | null; // YYYY-MM-DD
-  audition_date: string | null; // YYYY-MM-DD
   notes: string | null;
   applied: boolean;
   announced: boolean;
+  accepted: boolean | null; // null = no answer yet, true = accepted to audition, false = denied
   created_at: string;
   updated_at: string;
 };
 
 export type NewApplication = Omit<
   Application,
-  "id" | "user_id" | "geohash" | "created_at" | "updated_at"
+  "id" | "user_id" | "geohash" | "accepted" | "created_at" | "updated_at"
 >;
 
 // A row returned by the `application_clusters` RPC
@@ -34,4 +35,38 @@ export type MapCluster = {
   lng: number;
   id: string | null; // set only when total = 1
   company: string | null; // set only when total = 1
+};
+
+export type Season = {
+  id: string;
+  user_id: string;
+  title: string;
+  start_date: string; // YYYY-MM-DD
+  end_date: string; // YYYY-MM-DD
+  created_at: string;
+};
+
+export type Audition = {
+  id: string;
+  user_id: string;
+  application_id: string;
+  date: string; // YYYY-MM-DD
+  notes: string | null;
+  created_at: string;
+};
+
+export type ApplicationEventType =
+  | "applied"
+  | "unapplied"
+  | "accepted"
+  | "denied"
+  | "answer_reset"
+  | "audition_added";
+
+export type ApplicationEvent = {
+  id: string;
+  user_id: string;
+  application_id: string;
+  type: ApplicationEventType;
+  created_at: string;
 };

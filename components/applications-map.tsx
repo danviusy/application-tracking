@@ -21,18 +21,19 @@ import type { MapCluster } from "@/lib/types";
 
 const MAP_ID = "applications-map";
 
-export function ApplicationsMap() {
+// Shows every application in the season (any status). Remount with key={seasonId} to switch seasons.
+export function ApplicationsMap({ seasonId }: { seasonId: string }) {
   if (!GOOGLE_MAPS_API_KEY) {
     return <p>Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.local to enable the map.</p>;
   }
   return (
     <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
-      <ApplicationsMapInner />
+      <ApplicationsMapInner seasonId={seasonId} />
     </APIProvider>
   );
 }
 
-function ApplicationsMapInner() {
+function ApplicationsMapInner({ seasonId }: { seasonId: string }) {
   const [clusters, setClusters] = useState<MapCluster[]>([]);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -53,6 +54,7 @@ function ApplicationsMapInner() {
       const id = ++requestId.current;
 
       const { data, error } = await createClient().rpc("application_clusters", {
+        p_season_id: seasonId,
         p_min_lat: sw.lat(),
         p_min_lng: sw.lng(),
         p_max_lat: ne.lat(),
@@ -68,7 +70,7 @@ function ApplicationsMapInner() {
       setError(null);
       setClusters((data ?? []) as MapCluster[]);
     }, 200);
-  }, []);
+  }, [seasonId]);
 
   return (
     <div>
