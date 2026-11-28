@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addApplication(formData: FormData) {
@@ -10,6 +11,7 @@ export async function addApplication(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/home");
+  redirect("/home");
 }
 
 export async function deleteApplication(formData: FormData) {
@@ -51,6 +53,7 @@ export async function updateApplication(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/home");
+  redirect("/home");
 }
 
 // Reads the form fields into a row object (shared by add + update)
