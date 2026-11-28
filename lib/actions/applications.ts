@@ -63,10 +63,29 @@ function readFields(formData: FormData) {
     return value ? value : null;
   };
 
+  const number = (name: string) => {
+    const value = text(name);
+    if (value === null) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  // lat/lng must be saved together (the database enforces this too)
+  let lat = number("lat");
+  let lng = number("lng");
+  if (lat === null || lng === null) {
+    lat = null;
+    lng = null;
+  }
+
   return {
     company: text("company"),
     country: text("country"),
     city: text("city"),
+    address: text("address"),
+    place_id: text("place_id"),
+    lat,
+    lng,
     website_url: text("website_url"),
     audition_url: text("audition_url"),
     instagram: text("instagram"),

@@ -4,10 +4,17 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteApplication, deleteAllApplications } from "@/lib/actions/applications";
 import { ConfirmButton } from "@/components/confirm-button";
+import { ApplicationsMap } from "@/components/applications-map";
 import type { Application } from "@/lib/types";
 
+const PAGE_SIZE = 20;
+
+type SearchParams = Promise<{ view?: string; page?: string }>;
+
+type ListRow = Pick<Application, "id" | "company" | "city" | "country" | "address" | "application_deadline">;
+
 // Reads cookies + database, so it must render inside <Suspense> (cacheComponents is on).
-async function ApplicationList() {
+async function ApplicationList({ page }: { page: number }) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 
@@ -16,18 +23,28 @@ async function ApplicationList() {
     redirect("/login");
   }
 
-  const { data: applications } = await supabase
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  // Only the columns the list shows; `count: "exact"` returns the total for pagination.
+  const { data: applications, count } = await supabase
     .from("applications")
-    .select("*")
-    .order("application_deadline", { ascending: true })
-    .overrideTypes<Application[], { merge: false }>();
+    .select("id, company, city, country, address, application_deadline", { count: "exact" })
+    .order("application_deadline", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("id") // tie-breaker so pages never overlap or skip rows
+    .range(from, to)
+    .overrideTypes<ListRow[], { merge: false }>();
+
+  const total = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex justify-between items-center">
         <h2 className="font-semibold text-lg">My applications</h2>
 
-        {applications && applications.length > 0 && (
+        {total > 0 && (
           <form action={deleteAllApplications}>
             <ConfirmButton
               message="Delete ALL your applications? This cannot be undone."
@@ -39,7 +56,12 @@ async function ApplicationList() {
         )}
       </div>
 
-      {applications?.length === 0 && <p className="text-sm">No applications yet.</p>}
+      {total === 0 && <p className="text-sm">No applications yet.</p>}
+      {total > 0 && applications?.length === 0 && (
+        <p>
+          This page is empty. <Link href="/home?view=list&page=1">Go to page 1</Link>
+        </p>
+      )}
 
       <ul className="flex flex-col gap-2">
         {applications?.map((app) => (
@@ -64,11 +86,40 @@ async function ApplicationList() {
           </li>
         ))}
       </ul>
+
+      {total > PAGE_SIZE && (
+        <nav aria-label="Pagination">
+          {page > 1 ? <Link href={`/home?view=list&page=${page - 1}`}>Previous</Link> : <span>Previous</span>}
+          <span>
+            Page {page} of {totalPages} ({total} applications)
+          </span>
+          {page < totalPages ? <Link href={`/home?view=list&page=${page + 1}`}>Next</Link> : <span>Next</span>}
+        </nav>
+      )}
     </div>
   );
 }
 
-export default function HomePage() {
+// Reads searchParams (request-time data), so it also renders inside <Suspense>.
+async function HomeView({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const view = params.view === "map" ? "map" : "list";
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+
+  return (
+    <>
+      <div>
+        {view === "list" ? <span>List</span> : <Link href="/home?view=list">List</Link>}
+        {" | "}
+        {view === "map" ? <span>Map</span> : <Link href="/home?view=map">Map</Link>}
+      </div>
+
+      {view === "map" ? <ApplicationsMap /> : <ApplicationList page={page} />}
+    </>
+  );
+}
+
+export default function HomePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <div className="flex justify-between items-center">
@@ -79,7 +130,7 @@ export default function HomePage() {
       </div>
 
       <Suspense fallback={<p>Loading…</p>}>
-        <ApplicationList />
+        <HomeView searchParams={searchParams} />
       </Suspense>
     </>
   );

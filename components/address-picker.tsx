@@ -1,0 +1,256 @@
+"use client";
+
+import {
+  APIProvider,
+  AdvancedMarker,
+  Map,
+  useMap,
+  useMapsLibrary,
+  type MapMouseEvent,
+} from "@vis.gl/react-google-maps";
+import { useEffect, useRef, useState } from "react";
+import { COUNTRIES } from "@/lib/countries";
+import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, WORLD_CENTER } from "@/lib/maps";
+
+const MAP_ID = "address-picker";
+
+type LatLng = { lat: number; lng: number };
+
+// What the picker tells the form after an address is resolved, so it can fill empty city/country
+export type ResolvedPlace = { city: string | null; country: string | null };
+
+type Props = {
+  country: string;
+  initialAddress?: string | null;
+  initialPlaceId?: string | null;
+  initialPosition?: LatLng | null;
+  onResolved?: (place: ResolvedPlace) => void;
+};
+
+export function AddressPicker(props: Props) {
+  if (!GOOGLE_MAPS_API_KEY) {
+    return <p>Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.local to enable the address picker.</p>;
+  }
+  return (
+    <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
+      <AddressPickerInner {...props} />
+    </APIProvider>
+  );
+}
+
+function AddressPickerInner({
+  country,
+  initialAddress,
+  initialPlaceId,
+  initialPosition,
+  onResolved,
+}: Props) {
+  const map = useMap(MAP_ID);
+  const placesLib = useMapsLibrary("places");
+  const geocodingLib = useMapsLibrary("geocoding");
+
+  const [address, setAddress] = useState(initialAddress ?? "");
+  const [placeId, setPlaceId] = useState(initialPlaceId ?? "");
+  const [position, setPosition] = useState<LatLng | null>(initialPosition ?? null);
+  const [suggestions, setSuggestions] = useState<google.maps.places.AutocompleteSuggestion[]>([]);
+
+  const sessionToken = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
+  const geocoder = useRef<google.maps.Geocoder | null>(null);
+
+  useEffect(() => {
+    if (geocodingLib) geocoder.current = new geocodingLib.Geocoder();
+  }, [geocodingLib]);
+
+  // --- 1. Typing an address -> Google Places suggestions --------------------------------
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!placesLib || query.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      sessionToken.current ??= new placesLib.AutocompleteSessionToken();
+      try {
+        const { suggestions } =
+          await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input: query,
+            sessionToken: sessionToken.current,
+          });
+        if (!cancelled) setSuggestions(suggestions);
+      } catch {
+        if (!cancelled) setSuggestions([]);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, placesLib]);
+
+  const onAddressInput = (value: string) => {
+    setAddress(value);
+    setPlaceId(""); // free text no longer matches a Google place
+    setQuery(value);
+  };
+
+  const pickSuggestion = async (s: google.maps.places.AutocompleteSuggestion) => {
+    const prediction = s.placePrediction;
+    if (!prediction) return;
+    const place = prediction.toPlace();
+    await place.fetchFields({ fields: ["formattedAddress", "location", "addressComponents"] });
+
+    sessionToken.current = null; // a session ends when a place is picked
+    setSuggestions([]);
+    setQuery("");
+    setAddress(place.formattedAddress ?? prediction.text.toString());
+    setPlaceId(place.id);
+
+    if (place.location) {
+      const p = { lat: place.location.lat(), lng: place.location.lng() };
+      setPosition(p);
+      map?.panTo(p);
+      map?.setZoom(16);
+    }
+
+    onResolved?.({
+      city: componentOf(place.addressComponents, "locality", "postal_town"),
+      country: componentOf(place.addressComponents, "country"),
+    });
+  };
+
+  // --- 2. Clicking the map / dragging the marker -> reverse geocode to an address -------
+  const placeMarker = async (p: LatLng) => {
+    setPosition(p);
+    setSuggestions([]);
+    setQuery("");
+    if (!geocoder.current) return;
+    try {
+      const { results } = await geocoder.current.geocode({ location: p });
+      const best = results[0];
+      if (!best) return;
+      setAddress(best.formatted_address);
+      setPlaceId(best.place_id);
+      onResolved?.({
+        city: legacyComponentOf(best.address_components, "locality", "postal_town"),
+        country: legacyComponentOf(best.address_components, "country"),
+      });
+    } catch {
+      // No address for this spot (e.g. open sea): keep the coordinates, leave address as is
+    }
+  };
+
+  const onMapClick = (e: MapMouseEvent) => {
+    const p = e.detail.latLng;
+    if (p) placeMarker(p);
+  };
+
+  const onMarkerDragEnd = (e: google.maps.MapMouseEvent) => {
+    if (e.latLng) placeMarker({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+  };
+
+  // --- 3. Country picked + address empty -> move marker to that country ------------------
+  const previousCountry = useRef(country);
+  useEffect(() => {
+    const changed = previousCountry.current !== country;
+    previousCountry.current = country;
+    if (!changed || address.trim() || !geocoder.current) return;
+    if (!COUNTRIES.includes(country)) return; // wait until a full country name is typed/picked
+
+    let cancelled = false;
+    geocoder.current
+      .geocode({ address: country })
+      .then(({ results }) => {
+        const best = results[0];
+        if (cancelled || !best) return;
+        const loc = best.geometry.location;
+        setPosition({ lat: loc.lat(), lng: loc.lng() });
+        if (best.geometry.viewport) map?.fitBounds(best.geometry.viewport);
+        else map?.panTo(loc);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // `address` deliberately not a dependency: only a country change should trigger this
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country, map]);
+
+  const clear = () => {
+    setAddress("");
+    setPlaceId("");
+    setPosition(null);
+    setQuery("");
+    setSuggestions([]);
+  };
+
+  return (
+    <div>
+      <label htmlFor="address">Address</label>
+      <input
+        id="address"
+        name="address"
+        value={address}
+        onChange={(e) => onAddressInput(e.target.value)}
+        placeholder="Start typing an address, or click the map"
+        autoComplete="off"
+      />
+
+      {suggestions.length > 0 && (
+        <ul>
+          {suggestions.map((s, i) => (
+            <li key={s.placePrediction?.placeId ?? i}>
+              <button type="button" onClick={() => pickSuggestion(s)}>
+                {s.placePrediction?.text.toString()}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Values the server action reads */}
+      <input type="hidden" name="place_id" value={placeId} />
+      <input type="hidden" name="lat" value={position?.lat ?? ""} />
+      <input type="hidden" name="lng" value={position?.lng ?? ""} />
+
+      {/* The map needs a height to be visible at all - restyle as you like */}
+      <Map
+        id={MAP_ID}
+        mapId={GOOGLE_MAPS_MAP_ID}
+        defaultCenter={initialPosition ?? WORLD_CENTER}
+        defaultZoom={initialPosition ? 15 : 2}
+        gestureHandling="greedy"
+        onClick={onMapClick}
+        style={{ height: 300 }}
+      >
+        {position && (
+          <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
+        )}
+      </Map>
+
+      {position && (
+        <button type="button" onClick={clear}>
+          Clear location
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Places API (new) address components
+function componentOf(
+  components: google.maps.places.AddressComponent[] | undefined,
+  ...types: string[]
+): string | null {
+  const c = components?.find((c) => types.some((t) => c.types.includes(t)));
+  return c?.longText ?? null;
+}
+
+// Geocoder (legacy) address components
+function legacyComponentOf(
+  components: google.maps.GeocoderAddressComponent[],
+  ...types: string[]
+): string | null {
+  const c = components.find((c) => types.some((t) => c.types.includes(t)));
+  return c?.long_name ?? null;
+}
