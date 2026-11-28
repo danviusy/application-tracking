@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
+import { addApplication } from "./actions";
 
 export default async function HomePage() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
-  
+
   const { data: applications } = await supabase
   .from("applications")
   .select("*")
@@ -26,6 +27,33 @@ export default async function HomePage() {
             <LogoutButton />
           </div>
         </div>
+        <form action={addApplication} className="flex flex-col gap-2 max-w-md">
+          <input name="company" placeholder="Company" required className="border rounded p-2" />
+          <input name="country" placeholder="Country" className="border rounded p-2" />
+          <input name="city" placeholder="City" className="border rounded p-2" />
+          <input name="website_url" type="url" placeholder="Website" className="border rounded p-2" />
+          <input name="audition_url" type="url" placeholder="Audition link" className="border rounded p-2" />
+          <input name="instagram" placeholder="Instagram" className="border rounded p-2" />
+
+          <label className="text-sm">Application deadline</label>
+          <input name="application_deadline" type="date" className="border rounded p-2" />
+
+          <label className="text-sm">Audition date</label>
+          <input name="audition_date" type="date" className="border rounded p-2" />
+
+          <textarea name="notes" placeholder="Notes" className="border rounded p-2" />
+
+          <label className="flex gap-2 items-center">
+            <input name="applied" type="checkbox" /> Applied
+          </label>
+          <label className="flex gap-2 items-center">
+            <input name="announced" type="checkbox" /> Announced
+          </label>
+
+          <button type="submit" className="bg-foreground text-background rounded p-2">
+            Add
+          </button>
+        </form>
       </nav>
       <div className="w-full max-w-5xl p-5">
         <h1 className="font-bold text-2xl">Home</h1>
