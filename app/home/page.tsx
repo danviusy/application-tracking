@@ -9,6 +9,7 @@ import { SeasonSelect } from "@/components/season-select";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
 import type { Application, Audition, Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
+import { LoadingText, PageTitle } from "@/components/i18n-text";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 type SearchParams = Promise<{ season?: string; view?: string }>;
@@ -235,12 +236,11 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
-  const { t } = await getI18n();
+export default function HomePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className="font-bold text-2xl">{t.home.title}</h1>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+      <PageTitle page="home" />
+      <Suspense fallback={<LoadingText />}>
         <HomeView searchParams={searchParams} />
       </Suspense>
     </>

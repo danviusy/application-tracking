@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { deleteSeason } from "@/lib/actions/seasons";
 import type { Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
+import { LoadingText, PageTitle } from "@/components/i18n-text";
 import { ExportSeason } from "@/components/export-season";
 
 async function EditSeasonContent({ params }: { params: Promise<{ id: string }> }) {
@@ -40,12 +41,11 @@ async function EditSeasonContent({ params }: { params: Promise<{ id: string }> }
   );
 }
 
-export default async function EditSeasonPage({ params }: { params: Promise<{ id: string }> }) {
-  const { t } = await getI18n();
+export default function EditSeasonPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <h1 className="font-bold text-2xl">{t.season.editTitle}</h1>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+      <PageTitle page="editSeason" />
+      <Suspense fallback={<LoadingText />}>
         <EditSeasonContent params={params} />
       </Suspense>
     </>

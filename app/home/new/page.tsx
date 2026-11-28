@@ -5,6 +5,7 @@ import { ApplicationForm } from "@/components/application-form";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
 import type { Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
+import { LoadingText, PageTitle } from "@/components/i18n-text";
 import { ImportApplications } from "@/components/import-applications";
 
 type SearchParams = Promise<{ season?: string }>;
@@ -42,12 +43,11 @@ async function NewContent({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default async function NewApplicationPage({ searchParams }: { searchParams: SearchParams }) {
-  const { t } = await getI18n();
+export default function NewApplicationPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className="font-bold text-2xl">{t.newApplication.title}</h1>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+      <PageTitle page="newApplication" />
+      <Suspense fallback={<LoadingText />}>
         <NewContent searchParams={searchParams} />
       </Suspense>
     </>

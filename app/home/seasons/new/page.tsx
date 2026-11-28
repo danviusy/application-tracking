@@ -1,12 +1,15 @@
+import { Suspense } from "react";
 import { SeasonForm } from "@/components/season-form";
-import { getI18n } from "@/lib/i18n/server";
+import { LoadingText, PageTitle } from "@/components/i18n-text";
 
-export default async function NewSeasonPage() {
-  const { t } = await getI18n();
+export default function NewSeasonPage() {
   return (
     <>
-      <h1 className="font-bold text-2xl">{t.season.newTitle}</h1>
-      <SeasonForm />
+      <PageTitle page="newSeason" />
+      {/* SeasonForm reads the language cookie, so it streams inside <Suspense> */}
+      <Suspense fallback={<LoadingText />}>
+        <SeasonForm />
+      </Suspense>
     </>
   );
 }

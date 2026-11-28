@@ -12,6 +12,7 @@ import {
 } from "@/lib/actions/applications";
 import type { Application, ApplicationEvent, Audition, Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
+import { LoadingText, PageTitle } from "@/components/i18n-text";
 
 
 async function EditContent({ params }: { params: Promise<{ id: string }> }) {
@@ -139,16 +140,15 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default async function EditApplicationPage({
+export default function EditApplicationPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { t } = await getI18n();
   return (
     <>
-      <h1 className="font-bold text-2xl">{t.edit.title}</h1>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+      <PageTitle page="editApplication" />
+      <Suspense fallback={<LoadingText />}>
         <EditContent params={params} />
       </Suspense>
     </>
