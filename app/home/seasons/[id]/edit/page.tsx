@@ -25,6 +25,7 @@ async function EditSeasonContent({ params }: { params: Promise<{ id: string }> }
       <form action={deleteSeason}>
         <input type="hidden" name="id" value={season.id} />
         <ConfirmButton
+          className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
           message={`Delete "${season.title}"? This also deletes ALL its applications, auditions and history. This cannot be undone.`}
         >
           Delete season
@@ -37,7 +38,7 @@ async function EditSeasonContent({ params }: { params: Promise<{ id: string }> }
 export default function EditSeasonPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <h1>Edit season</h1>
+      <h1 className="font-bold text-2xl">Edit season</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <EditSeasonContent params={params} />
       </Suspense>

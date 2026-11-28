@@ -40,8 +40,8 @@ export function ApplicationForm({
     >
       {a && <input type="hidden" name="id" value={a.id} />}
 
-      <label htmlFor="season_id">Season</label>
-      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required>
+      <label htmlFor="season_id" className="text-sm">Season</label>
+      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border rounded p-2">
         {seasons.map((s) => (
           <option key={s.id} value={s.id}>
             {s.title} ({s.start_date} – {s.end_date})

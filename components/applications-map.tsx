@@ -73,8 +73,8 @@ function ApplicationsMapInner({ seasonId }: { seasonId: string }) {
   }, [seasonId]);
 
   return (
-    <div>
-      {error && <p>{error}</p>}
+    <div className="border rounded overflow-hidden">
+      {error && <p className="text-sm text-red-600 p-2">{error}</p>}
       {/* The map needs a height to be visible at all - restyle as you like */}
       <Map
         id={MAP_ID}

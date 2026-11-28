@@ -65,16 +65,16 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
     <>
       <ApplicationForm application={application} seasons={seasons ?? []} />
 
-      <section>
-        <h2>Answer</h2>
-        <p>Status: {status}</p>
+      <section className="border rounded p-3 flex flex-col gap-2">
+        <h2 className="font-semibold text-lg">Answer</h2>
+        <p className="text-sm">Status: {status}</p>
 
         {/* Accepted to audition: sets accepted = true and adds an audition (can be used again for another round) */}
-        <form action={acceptToAudition}>
+        <form action={acceptToAudition} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={application.id} />
-          <label htmlFor="audition_date">Audition date</label>
-          <input id="audition_date" name="audition_date" type="date" required />
-          <button type="submit">
+          <label htmlFor="audition_date" className="text-sm">Audition date</label>
+          <input id="audition_date" name="audition_date" type="date" required className="border rounded p-1" />
+          <button type="submit" className="border rounded px-3 py-1 text-sm">
             {application.accepted === true ? "Add another audition" : "Accepted to audition"}
           </button>
         </form>
@@ -82,42 +82,44 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         {application.accepted !== false && (
           <form action={denyApplication}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit">Denied</button>
+            <button type="submit" className="border rounded px-3 py-1 text-sm">Denied</button>
           </form>
         )}
 
         {application.accepted !== null && (
           <form action={resetAnswer}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit">Reset answer</button>
+            <button type="submit" className="border rounded px-3 py-1 text-sm">Reset answer</button>
           </form>
         )}
       </section>
 
-      <section>
-        <h2>Auditions</h2>
+      <section className="border rounded p-3 flex flex-col gap-2">
+        <h2 className="font-semibold text-lg">Auditions</h2>
         {auditions && auditions.length > 0 ? (
-          <ul>
+          <ul className="flex flex-col gap-2">
             {auditions.map((au) => (
-              <li key={au.id}>
+              <li key={au.id} className="border rounded p-2 flex justify-between items-center text-sm">
                 {au.date}
                 <form action={deleteAudition}>
                   <input type="hidden" name="id" value={au.id} />
                   <input type="hidden" name="application_id" value={application.id} />
-                  <ConfirmButton message={`Delete the audition on ${au.date}?`}>Delete</ConfirmButton>
+                  <ConfirmButton message={`Delete the audition on ${au.date}?`} className="text-sm text-red-600">
+                    Delete
+                  </ConfirmButton>
                 </form>
               </li>
             ))}
           </ul>
         ) : (
-          <p>None</p>
+          <p className="text-sm">None</p>
         )}
       </section>
 
-      <section>
-        <h2>History</h2>
+      <section className="border rounded p-3 flex flex-col gap-2">
+        <h2 className="font-semibold text-lg">History</h2>
         {events && events.length > 0 ? (
-          <ul>
+          <ul className="flex flex-col gap-1 text-sm">
             {events.map((ev) => (
               <li key={ev.id}>
                 {new Date(ev.created_at).toLocaleString()} – {EVENT_LABELS[ev.type]}
@@ -125,14 +127,17 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
         ) : (
-          <p>No history yet</p>
+          <p className="text-sm">No history yet</p>
         )}
       </section>
 
       <form action={deleteApplication}>
         <input type="hidden" name="id" value={application.id} />
         <input type="hidden" name="season_id" value={application.season_id} />
-        <ConfirmButton message={`Delete ${application.company}? This also deletes its auditions and history.`}>
+        <ConfirmButton
+          message={`Delete ${application.company}? This also deletes its auditions and history.`}
+          className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+        >
           Delete application
         </ConfirmButton>
       </form>

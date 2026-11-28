@@ -34,24 +34,26 @@ function Card({
   auditionDate?: string | null;
 }) {
   return (
-    <li>
-      <Link href={`/home/${applicationId}/edit`}>{title}</Link>
-      {deadline && <div>Deadline: {deadline}</div>}
-      {auditionDate && <div>Audition: {auditionDate}</div>}
+    <li className="border rounded p-2">
+      <Link href={`/home/${applicationId}/edit`} className="text-sm font-medium underline">
+        {title}
+      </Link>
+      {deadline && <div className="text-xs">Deadline: {deadline}</div>}
+      {auditionDate && <div className="text-xs">Audition: {auditionDate}</div>}
     </li>
   );
 }
 
 function ApplicationColumn({ title, items }: { title: string; items: BoardApplication[] }) {
   return (
-    <section>
-      <h3>
+    <section className="border rounded p-3 flex flex-col gap-2">
+      <h3 className="font-semibold">
         {title} ({items.length})
       </h3>
       {items.length === 0 ? (
-        <p>None</p>
+        <p className="text-sm">None</p>
       ) : (
-        <ul>
+        <ul className="flex flex-col gap-2">
           {items.map((a) => (
             <Card key={a.id} applicationId={a.id} title={a.company} deadline={a.application_deadline} />
           ))}
@@ -63,14 +65,14 @@ function ApplicationColumn({ title, items }: { title: string; items: BoardApplic
 
 function AuditionColumn({ title, items }: { title: string; items: BoardAudition[] }) {
   return (
-    <section>
-      <h3>
+    <section className="border rounded p-3 flex flex-col gap-2">
+      <h3 className="font-semibold">
         {title} ({items.length})
       </h3>
       {items.length === 0 ? (
-        <p>None</p>
+        <p className="text-sm">None</p>
       ) : (
-        <ul>
+        <ul className="flex flex-col gap-2">
           {items.map((au) => (
             <Card
               key={au.id}
@@ -134,15 +136,15 @@ async function SeasonBoard({ season }: { season: Season }) {
     <>
       <AuditionColumn title="Upcoming auditions" items={upcomingAuditions} />
 
-      <div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <ApplicationColumn title="Upcoming – not announced" items={notAnnounced} />
         <ApplicationColumn title="Upcoming – announced" items={announced} />
         <ApplicationColumn title="Applied" items={applied} />
       </div>
 
-      <details>
-        <summary>Past activity</summary>
-        <div>
+      <details className="border rounded p-3">
+        <summary className="font-semibold cursor-pointer">Past activity</summary>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
           <ApplicationColumn title="Missed applications" items={missed} />
           <ApplicationColumn title="Denied applications" items={denied} />
           <AuditionColumn title="Past auditions" items={pastAuditions} />
@@ -152,7 +154,10 @@ async function SeasonBoard({ season }: { season: Season }) {
       {apps.length > 0 && (
         <form action={deleteAllApplications}>
           <input type="hidden" name="season_id" value={season.id} />
-          <ConfirmButton message={`Delete ALL applications in "${season.title}"? This cannot be undone.`}>
+          <ConfirmButton
+            message={`Delete ALL applications in "${season.title}"? This cannot be undone.`}
+            className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+          >
             Delete all applications in this season
           </ConfirmButton>
         </form>
@@ -182,8 +187,11 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
 
   if (!seasons || seasons.length === 0) {
     return (
-      <p>
-        You have no seasons yet. <Link href="/home/seasons/new">Create your first season</Link>
+      <p className="text-sm">
+        You have no seasons yet.{" "}
+        <Link href="/home/seasons/new" className="underline">
+          Create your first season
+        </Link>
       </p>
     );
   }
@@ -193,17 +201,23 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <div>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         <SeasonSelect seasons={seasons} currentId={season.id} view={view} />
-        <Link href={`/home/seasons/${season.id}/edit`}>Edit season</Link>
-        <Link href="/home/seasons/new">New season</Link>
-        <Link href={`/home/new?season=${season.id}`}>+ New application</Link>
+        <Link href={`/home/seasons/${season.id}/edit`} className="underline">
+          Edit season
+        </Link>
+        <Link href="/home/seasons/new" className="underline">
+          New season
+        </Link>
+        <Link href={`/home/new?season=${season.id}`} className="border rounded px-3 py-1 text-sm">
+          + New application
+        </Link>
       </div>
 
-      <div>
-        {view === "list" ? <span>List</span> : <Link href={`/home?season=${season.id}&view=list`}>List</Link>}
+      <div className="text-sm">
+        {view === "list" ? <span>List</span> : <Link href={`/home?season=${season.id}&view=list`} className="underline">List</Link>}
         {" | "}
-        {view === "map" ? <span>Map</span> : <Link href={`/home?season=${season.id}&view=map`}>Map</Link>}
+        {view === "map" ? <span>Map</span> : <Link href={`/home?season=${season.id}&view=map`} className="underline">Map</Link>}
       </div>
 
       {view === "map" ? (

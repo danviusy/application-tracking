@@ -185,8 +185,8 @@ function AddressPickerInner({
   };
 
   return (
-    <div>
-      <label htmlFor="address">Address</label>
+    <div className="flex flex-col gap-2">
+      <label htmlFor="address" className="text-sm">Address</label>
       <input
         id="address"
         name="address"
@@ -194,13 +194,14 @@ function AddressPickerInner({
         onChange={(e) => onAddressInput(e.target.value)}
         placeholder="Start typing an address, or click the map"
         autoComplete="off"
+        className="border rounded p-2"
       />
 
       {suggestions.length > 0 && (
-        <ul>
+        <ul className="border rounded">
           {suggestions.map((s, i) => (
-            <li key={s.placePrediction?.placeId ?? i}>
-              <button type="button" onClick={() => pickSuggestion(s)}>
+            <li key={s.placePrediction?.placeId ?? i} className="border-b last:border-b-0">
+              <button type="button" onClick={() => pickSuggestion(s)} className="w-full text-left p-2 text-sm">
                 {s.placePrediction?.text.toString()}
               </button>
             </li>
@@ -214,22 +215,24 @@ function AddressPickerInner({
       <input type="hidden" name="lng" value={position?.lng ?? ""} />
 
       {/* The map needs a height to be visible at all - restyle as you like */}
-      <Map
-        id={MAP_ID}
-        mapId={GOOGLE_MAPS_MAP_ID}
-        defaultCenter={initialPosition ?? WORLD_CENTER}
-        defaultZoom={initialPosition ? 15 : 2}
-        gestureHandling="greedy"
-        onClick={onMapClick}
-        style={{ height: 300 }}
-      >
-        {position && (
-          <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
-        )}
-      </Map>
+      <div className="border rounded overflow-hidden">
+        <Map
+          id={MAP_ID}
+          mapId={GOOGLE_MAPS_MAP_ID}
+          defaultCenter={initialPosition ?? WORLD_CENTER}
+          defaultZoom={initialPosition ? 15 : 2}
+          gestureHandling="greedy"
+          onClick={onMapClick}
+          style={{ height: 300 }}
+        >
+          {position && (
+            <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
+          )}
+        </Map>
+      </div>
 
       {position && (
-        <button type="button" onClick={clear}>
+        <button type="button" onClick={clear} className="text-sm underline self-start">
           Clear location
         </button>
       )}
