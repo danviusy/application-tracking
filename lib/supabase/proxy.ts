@@ -47,16 +47,27 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (
-    request.nextUrl.pathname !== "/" &&
-    !user &&
-    !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth")
-  ) {
-    // no user, potentially respond by redirecting the user to the login page
+  const path = request.nextUrl.pathname;
+  const isPublic = path.startsWith("/login") || path.startsWith("/auth");
+
+  const redirectTo = (pathname: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
-    return NextResponse.redirect(url);
+    url.pathname = pathname;
+    url.search = "";
+    const res = NextResponse.redirect(url);
+    // Preserve any refreshed session cookies on the redirect.
+    supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  };
+
+  // Signed out: everything except /login and /auth/* goes to /login.
+  if (!user && !isPublic) {
+    return redirectTo("/login");
+  }
+
+  // Signed in: skip the login page.
+  if (user && path.startsWith("/login")) {
+    return redirectTo("/home");
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
