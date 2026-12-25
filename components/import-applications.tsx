@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { importApplications } from "@/lib/actions/applications";
@@ -21,6 +22,7 @@ export function ImportApplications({
   const [seasonId, setSeasonId] = useState(defaultSeasonId);
   const [rows, setRows] = useState<ParsedRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ imported: number; skipped: string[] } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const season = seasons.find((s) => s.id === seasonId);
@@ -28,6 +30,7 @@ export function ImportApplications({
   const onFile = async (file: File | undefined) => {
     setRows(null);
     setError(null);
+    setResult(null);
     if (!file) return;
     try {
       // Loaded only when a file is picked, so the library isn't in the page bundle
@@ -59,8 +62,14 @@ export function ImportApplications({
     startTransition(async () => {
       setError(null);
       try {
-        await importApplications(seasonId, importable.map((r) => r.payload));
-        router.push(`/home?season=${seasonId}`);
+        const res = await importApplications(seasonId, importable.map((r) => r.payload));
+        // Some rows skipped (company already in the season): stay here and say which
+        if (res.skipped.length > 0) {
+          setResult(res);
+          setRows(null);
+        } else {
+          router.push(`/home?season=${seasonId}`);
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
@@ -101,6 +110,16 @@ export function ImportApplications({
       />
 
       {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {result && (
+        <div className="text-sm flex flex-col gap-1">
+          <p>{t.import.done(result.imported)}</p>
+          <p>{t.import.skippedExisting(result.skipped.join(", "))}</p>
+          <Link href={`/home?season=${seasonId}`} className="underline">
+            {t.import.goToSeason}
+          </Link>
+        </div>
+      )}
 
       {rows && rows.length === 0 && <p className="text-sm">{t.import.noRows}</p>}
 

@@ -4,23 +4,12 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { countryLabel } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
-import type { Application, Audition, Season } from "@/lib/types";
-
-type ExportRow = Pick<
-  Application,
-  | "company"
-  | "country"
-  | "city"
-  | "website_url"
-  | "audition_url"
-  | "instagram"
-  | "application_deadline"
-  | "notes"
-  | "applied"
-  | "announced"
-  | "accepted"
-  | "address"
-> & { auditions: Pick<Audition, "date">[] };
+import type { Season } from "@/lib/types";
+import {
+  APPLICATION_ROW_SELECT,
+  flattenApplication,
+  type ApplicationRowRaw,
+} from "@/lib/application-rows";
 
 // "YYYY-MM-DD" -> local Date, so it becomes a real date cell in Excel/LibreOffice
 function toDate(iso: string | null): Date | null {
@@ -41,17 +30,22 @@ export function ExportSeason({ season }: { season: Season }) {
     try {
       const { data, error } = await createClient()
         .from("applications")
-        .select(
-          "company, country, city, website_url, audition_url, instagram, application_deadline, notes, applied, announced, accepted, address, auditions(date)",
-        )
+        .select(APPLICATION_ROW_SELECT)
         .eq("season_id", season.id)
-        .order("application_deadline", { ascending: true, nullsFirst: false })
-        .order("company")
-        .overrideTypes<ExportRow[], { merge: false }>();
+        .overrideTypes<ApplicationRowRaw[], { merge: false }>();
       if (error) throw new Error(error.message);
 
-      const rows = (data ?? []).map((a) => {
-        const auditionDates = a.auditions.map((au) => au.date).sort();
+      // Sorted by deadline (empty last), then company name
+      const applications = (data ?? [])
+        .map(flattenApplication)
+        .sort(
+          (x, y) =>
+            (x.application_deadline ?? "9999").localeCompare(y.application_deadline ?? "9999") ||
+            x.company.localeCompare(y.company),
+        );
+
+      const rows = applications.map((a) => {
+        const auditionDates = a.auditions;
         return [
           a.company,
           countryLabel(a.country, locale),

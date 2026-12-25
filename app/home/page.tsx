@@ -7,20 +7,35 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { ApplicationsMap } from "@/components/applications-map";
 import { SeasonSelect } from "@/components/season-select";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
-import type { Application, Audition, Season } from "@/lib/types";
+import { one, type Application, type Audition, type Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
 import { LoadingText, PageTitle } from "@/components/i18n-text";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 type SearchParams = Promise<{ season?: string; view?: string }>;
 
-type BoardApplication = Pick<
-  Application,
-  "id" | "company" | "applied" | "announced" | "accepted" | "application_deadline"
->;
+// Flattened for the board: company name + announced come from the company,
+// accepted from processed_applications (null = no answer yet)
+type BoardApplication = Pick<Application, "id" | "applied" | "application_deadline"> & {
+  company: string;
+  announced: boolean;
+  accepted: boolean | null;
+};
 
 type BoardAudition = Pick<Audition, "id" | "date" | "application_id"> & {
-  applications: Pick<Application, "company" | "application_deadline" | "season_id">;
+  company: string;
+  application_deadline: string | null;
+};
+
+type ApplicationRow = Pick<Application, "id" | "applied" | "application_deadline"> & {
+  company: { name: string; announced: boolean } | null;
+  processed: { accepted: boolean } | { accepted: boolean }[] | null;
+};
+
+type AuditionRow = Pick<Audition, "id" | "date" | "application_id"> & {
+  applications: Pick<Application, "application_deadline" | "season_id"> & {
+    company: { name: string } | null;
+  };
 };
 
 // --- Cards: title + application deadline and/or audition date --------------------------
@@ -83,8 +98,8 @@ function AuditionColumn({ t, title, items }: { t: Dictionary; title: string; ite
               t={t}
               key={au.id}
               applicationId={au.application_id}
-              title={au.applications.company}
-              deadline={au.applications.application_deadline}
+              title={au.company}
+              deadline={au.application_deadline}
               auditionDate={au.date}
             />
           ))}
@@ -102,22 +117,46 @@ async function SeasonBoard({ season, t }: { season: Season; t: Dictionary }) {
   const [{ data: applications }, { data: auditions }] = await Promise.all([
     supabase
       .from("applications")
-      .select("id, company, applied, announced, accepted, application_deadline")
+      .select(
+        "id, applied, application_deadline, company:companies!applications_company_fkey(name, announced), processed:processed_applications(accepted)",
+      )
       .eq("season_id", season.id)
-      .order("application_deadline", { ascending: true, nullsFirst: false })
-      .order("company")
-      .overrideTypes<BoardApplication[], { merge: false }>(),
+      .overrideTypes<ApplicationRow[], { merge: false }>(),
     supabase
       .from("auditions")
-      .select("id, date, application_id, applications!inner(company, application_deadline, season_id)")
+      .select(
+        "id, date, application_id, applications!inner(application_deadline, season_id, company:companies!applications_company_fkey(name))",
+      )
       .eq("applications.season_id", season.id)
       .order("date", { ascending: true })
-      .overrideTypes<BoardAudition[], { merge: false }>(),
+      .overrideTypes<AuditionRow[], { merge: false }>(),
   ]);
 
   const today = todayISO();
-  const apps = applications ?? [];
-  const auds = auditions ?? [];
+
+  // Sorted by deadline (empty last), then company name
+  const apps: BoardApplication[] = (applications ?? [])
+    .map((a) => ({
+      id: a.id,
+      applied: a.applied,
+      application_deadline: a.application_deadline,
+      company: a.company?.name ?? "",
+      announced: a.company?.announced ?? false,
+      accepted: one(a.processed)?.accepted ?? null,
+    }))
+    .sort(
+      (x, y) =>
+        (x.application_deadline ?? "9999").localeCompare(y.application_deadline ?? "9999") ||
+        x.company.localeCompare(y.company),
+    );
+
+  const auds: BoardAudition[] = (auditions ?? []).map((au) => ({
+    id: au.id,
+    date: au.date,
+    application_id: au.application_id,
+    company: au.applications.company?.name ?? "",
+    application_deadline: au.applications.application_deadline,
+  }));
 
   // Every application lands in exactly one bucket. Accepted ones show up via their auditions.
   const notAnnounced: BoardApplication[] = [];

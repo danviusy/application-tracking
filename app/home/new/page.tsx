@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ApplicationForm } from "@/components/application-form";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
 import type { Season } from "@/lib/types";
+import { loadCompanies } from "@/lib/companies";
 import { getI18n } from "@/lib/i18n/server";
 import { LoadingText, PageTitle } from "@/components/i18n-text";
 import { ImportApplications } from "@/components/import-applications";
@@ -15,11 +16,14 @@ async function NewContent({ searchParams }: { searchParams: SearchParams }) {
   const { t } = await getI18n();
   const supabase = await createClient();
 
-  const { data: seasons } = await supabase
-    .from("seasons")
-    .select("*")
-    .order("start_date", { ascending: false })
-    .overrideTypes<Season[], { merge: false }>();
+  const [{ data: seasons }, companies] = await Promise.all([
+    supabase
+      .from("seasons")
+      .select("*")
+      .order("start_date", { ascending: false })
+      .overrideTypes<Season[], { merge: false }>(),
+    loadCompanies(supabase),
+  ]);
 
   if (!seasons || seasons.length === 0) {
     return (
@@ -37,7 +41,7 @@ async function NewContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <ApplicationForm seasons={seasons} defaultSeasonId={defaultSeason.id} />
+      <ApplicationForm seasons={seasons} companies={companies} defaultSeasonId={defaultSeason.id} />
       <ImportApplications seasons={seasons} defaultSeasonId={defaultSeason.id} />
     </>
   );

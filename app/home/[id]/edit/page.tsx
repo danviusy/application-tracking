@@ -10,26 +10,29 @@ import {
   denyApplication,
   resetAnswer,
 } from "@/lib/actions/applications";
-import type { Application, ApplicationEvent, Audition, Season } from "@/lib/types";
+import { loadCompanies } from "@/lib/companies";
+import { one, type ApplicationDetails, type Audition, type Season } from "@/lib/types";
 import { getI18n } from "@/lib/i18n/server";
 import { LoadingText, PageTitle } from "@/components/i18n-text";
-
 
 async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { locale, t } = await getI18n();
   const supabase = await createClient();
 
-  const { data: application } = await supabase
+  const { data: row } = await supabase
     .from("applications")
-    .select("*")
+    .select(
+      "*, company:companies!applications_company_fkey(*), processed:processed_applications(accepted, processed_at)",
+    )
     .eq("id", id)
-    .maybeSingle<Application>();
+    .maybeSingle();
 
   // Not found, invalid id, or someone else's row (RLS hides it) → 404
-  if (!application) notFound();
+  if (!row) notFound();
+  const application = { ...row, processed: one(row.processed) } as ApplicationDetails;
 
-  const [{ data: seasons }, { data: auditions }, { data: events }] = await Promise.all([
+  const [{ data: seasons }, { data: auditions }, companies] = await Promise.all([
     supabase
       .from("seasons")
       .select("*")
@@ -41,47 +44,41 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
       .eq("application_id", id)
       .order("date")
       .overrideTypes<Audition[], { merge: false }>(),
-    supabase
-      .from("application_events")
-      .select("*")
-      .eq("application_id", id)
-      .order("created_at", { ascending: false })
-      .overrideTypes<ApplicationEvent[], { merge: false }>(),
+    loadCompanies(supabase),
   ]);
 
+  const processed = application.processed;
+  const accepted = processed?.accepted ?? null;
   const status =
-    application.accepted === true
-      ? t.edit.statusAccepted
-      : application.accepted === false
-        ? t.edit.statusDenied
-        : t.edit.statusNone;
+    accepted === true ? t.edit.statusAccepted : accepted === false ? t.edit.statusDenied : t.edit.statusNone;
+  const dateFormat = locale === "no" ? "nb-NO" : "en-GB";
 
   return (
     <>
-      <ApplicationForm application={application} seasons={seasons ?? []} />
+      <ApplicationForm application={application} companies={companies} seasons={seasons ?? []} />
 
       <section className="border rounded p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.edit.answer}</h2>
         <p className="text-sm">{t.edit.status}: {status}</p>
 
-        {/* Accepted to audition: sets accepted = true and adds an audition (can be used again for another round) */}
+        {/* Accepted to audition: saves accepted = true and adds an audition (can be used again for another round) */}
         <form action={acceptToAudition} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={application.id} />
           <label htmlFor="audition_date" className="text-sm">{t.edit.auditionDate}</label>
           <input id="audition_date" name="audition_date" type="date" required className="border rounded p-1" />
           <button type="submit" className="border rounded px-3 py-1 text-sm">
-            {application.accepted === true ? t.edit.addAnotherAudition : t.edit.acceptedToAudition}
+            {accepted === true ? t.edit.addAnotherAudition : t.edit.acceptedToAudition}
           </button>
         </form>
 
-        {application.accepted !== false && (
+        {accepted !== false && (
           <form action={denyApplication}>
             <input type="hidden" name="id" value={application.id} />
             <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.denied}</button>
           </form>
         )}
 
-        {application.accepted !== null && (
+        {accepted !== null && (
           <form action={resetAnswer}>
             <input type="hidden" name="id" value={application.id} />
             <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.resetAnswer}</button>
@@ -113,13 +110,18 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="border rounded p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.edit.history}</h2>
-        {events && events.length > 0 ? (
+        {application.applied_at || processed ? (
           <ul className="flex flex-col gap-1 text-sm">
-            {events.map((ev) => (
-              <li key={ev.id}>
-                {new Date(ev.created_at).toLocaleString(locale === "no" ? "nb-NO" : "en-GB")} – {t.edit.events[ev.type]}
+            {application.applied_at && (
+              <li>
+                {application.applied_at} – {t.edit.appliedOn}
               </li>
-            ))}
+            )}
+            {processed && (
+              <li>
+                {new Date(processed.processed_at).toLocaleString(dateFormat)} – {status}
+              </li>
+            )}
           </ul>
         ) : (
           <p className="text-sm">{t.edit.noHistory}</p>
@@ -130,7 +132,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         <input type="hidden" name="id" value={application.id} />
         <input type="hidden" name="season_id" value={application.season_id} />
         <ConfirmButton
-          message={t.edit.confirmDeleteApplication(application.company)}
+          message={t.edit.confirmDeleteApplication(application.company.name)}
           className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
         >
           {t.edit.deleteApplication}

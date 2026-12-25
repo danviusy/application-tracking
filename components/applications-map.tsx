@@ -22,7 +22,13 @@ import { todayISO } from "@/lib/seasons";
 import { countryLabel } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import type { Application, Audition, MapCluster } from "@/lib/types";
+import type { MapCluster } from "@/lib/types";
+import {
+  APPLICATION_ROW_SELECT,
+  flattenApplication,
+  type ApplicationRow,
+  type ApplicationRowRaw,
+} from "@/lib/application-rows";
 
 const MAP_ID = "applications-map";
 
@@ -32,10 +38,7 @@ type LatLng = { lat: number; lng: number };
 type Selected = { id: string; position: LatLng };
 
 // What the preview shows, loaded when a marker is tapped
-type Preview = Pick<
-  Application,
-  "id" | "company" | "city" | "country" | "application_deadline" | "applied" | "announced" | "accepted"
-> & { auditions: Pick<Audition, "date">[] };
+type Preview = ApplicationRow;
 
 // Shows every application in the season (any status). Remount with key={seasonId} to switch seasons.
 export function ApplicationsMap({ seasonId }: { seasonId: string }) {
@@ -172,14 +175,14 @@ function MarkerPreview({ selected, onClose }: { selected: Selected; onClose: () 
     let cancelled = false;
     createClient()
       .from("applications")
-      .select("id, company, city, country, application_deadline, applied, announced, accepted, auditions(date)")
+      .select(APPLICATION_ROW_SELECT)
       .eq("id", selected.id)
       .maybeSingle()
-      .overrideTypes<Preview, { merge: false }>()
+      .overrideTypes<ApplicationRowRaw, { merge: false }>()
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error || !data) setError(error?.message ?? t.map.notFound);
-        else setPreview(data);
+        else setPreview(flattenApplication(data));
       });
     return () => {
       cancelled = true;
@@ -188,10 +191,7 @@ function MarkerPreview({ selected, onClose }: { selected: Selected; onClose: () 
   }, [selected.id]);
 
   const today = todayISO();
-  const nextAudition = preview?.auditions
-    .map((a) => a.date)
-    .filter((d) => d >= today)
-    .sort()[0];
+  const nextAudition = preview?.auditions.find((d) => d >= today);
 
   return (
     <InfoWindow
