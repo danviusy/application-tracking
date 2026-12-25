@@ -17,7 +17,7 @@ const MAP_ID = "address-picker";
 
 type LatLng = { lat: number; lng: number };
 
-// What the picker tells the form after an address is resolved, so it can fill empty city/country
+// What the picker tells the form after an address is resolved, so it can fill in city/country
 export type ResolvedPlace = { city: string | null; country: string | null };
 
 type Props = {

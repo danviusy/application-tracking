@@ -175,14 +175,16 @@ export function LocationFields({ location }: { location?: CompanyLocation }) {
   const { locale, t } = useI18n();
   const countryOptions = useMemo(() => countryNames(locale), [locale]);
 
-  // Controlled so the address picker can react to the country and fill empty city/country.
+  // Controlled so the address picker can react to the country and fill in city/country.
   // Shown in the current language; the server saves the English name.
   const [country, setCountry] = useState(countryLabel(location?.country, locale));
   const [city, setCity] = useState(location?.city ?? "");
 
+  // A picked address (suggestion or map click) always sets country and city, replacing what
+  // was there. Only values Google actually returned are used, so a missing one is left alone.
   const onResolved = (place: ResolvedPlace) => {
-    if (!country && place.country) setCountry(place.country);
-    if (!city && place.city) setCity(place.city);
+    if (place.country) setCountry(place.country);
+    if (place.city) setCity(place.city);
   };
 
   return (
