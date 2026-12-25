@@ -7,196 +7,106 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { ApplicationsMap } from "@/components/applications-map";
 import { SeasonSelect } from "@/components/season-select";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
-import { one, type Application, type Audition, type Season } from "@/lib/types";
+import type { Season } from "@/lib/types";
+import { BoardBox } from "@/components/board-box";
+import {
+  BOARD_PREVIEW,
+  BOXES,
+  PAST_BOXES,
+  boxSortLabel,
+  boxTitle,
+  dirParam,
+  loadBox,
+  readDir,
+  type BoxKey,
+  type SortDir,
+} from "@/lib/board";
 import { getI18n } from "@/lib/i18n/server";
 import { LoadingText, PageTitle } from "@/components/i18n-text";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-type SearchParams = Promise<{ season?: string; view?: string }>;
+type RawParams = Record<string, string | string[] | undefined>;
+type SearchParams = Promise<RawParams>;
 
-// Flattened for the board: company name + announced come from the company,
-// accepted from processed_applications (null = no answer yet)
-type BoardApplication = Pick<Application, "id" | "applied" | "application_deadline"> & {
-  company: string;
-  announced: boolean;
-  accepted: boolean | null;
-};
+const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-type BoardAudition = Pick<Audition, "id" | "date" | "application_id"> & {
-  company: string;
-  application_deadline: string | null;
-};
-
-type ApplicationRow = Pick<Application, "id" | "applied" | "application_deadline"> & {
-  company: { name: string; announced: boolean } | null;
-  processed: { accepted: boolean } | { accepted: boolean }[] | null;
-};
-
-type AuditionRow = Pick<Audition, "id" | "date" | "application_id"> & {
-  applications: Pick<Application, "application_deadline" | "season_id"> & {
-    company: { name: string } | null;
-  };
-};
-
-// --- Cards: title + application deadline and/or audition date --------------------------
-
-function Card({
-  t,
-  applicationId,
-  title,
-  deadline,
-  auditionDate,
-}: {
-  t: Dictionary;
-  applicationId: string;
-  title: string;
-  deadline?: string | null;
-  auditionDate?: string | null;
-}) {
-  return (
-    <li className="border rounded p-2">
-      <Link href={`/home/${applicationId}/edit`} className="text-sm font-medium underline">
-        {title}
-      </Link>
-      {deadline && <div className="text-xs">{t.home.deadline}: {deadline}</div>}
-      {auditionDate && <div className="text-xs">{t.home.audition}: {auditionDate}</div>}
-    </li>
-  );
-}
-
-function ApplicationColumn({ t, title, items }: { t: Dictionary; title: string; items: BoardApplication[] }) {
-  return (
-    <section className="border rounded p-3 flex flex-col gap-2">
-      <h3 className="font-semibold">
-        {title} ({items.length})
-      </h3>
-      {items.length === 0 ? (
-        <p className="text-sm">{t.common.none}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((a) => (
-            <Card t={t} key={a.id} applicationId={a.id} title={a.company} deadline={a.application_deadline} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function AuditionColumn({ t, title, items }: { t: Dictionary; title: string; items: BoardAudition[] }) {
-  return (
-    <section className="border rounded p-3 flex flex-col gap-2">
-      <h3 className="font-semibold">
-        {title} ({items.length})
-      </h3>
-      {items.length === 0 ? (
-        <p className="text-sm">{t.common.none}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((au) => (
-            <Card
-              t={t}
-              key={au.id}
-              applicationId={au.application_id}
-              title={au.company}
-              deadline={au.application_deadline}
-              auditionDate={au.date}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+// /home URL with the current params, changed by `overrides` (undefined removes a param)
+function homeHref(params: RawParams, overrides: Record<string, string | undefined>) {
+  const url = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    const value = str(v);
+    if (value !== undefined) url.set(k, value);
+  }
+  for (const [k, v] of Object.entries(overrides)) {
+    if (v === undefined) url.delete(k);
+    else url.set(k, v);
+  }
+  const query = url.toString();
+  return `/home${query ? `?${query}` : ""}`;
 }
 
 // --- The board for one season ---------------------------------------------------------
 
-async function SeasonBoard({ season, t }: { season: Season; t: Dictionary }) {
+async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionary; params: RawParams }) {
   const supabase = await createClient();
+  const dirs = Object.fromEntries(BOXES.map((b) => [b, readDir(str(params[dirParam(b)]))])) as Record<
+    BoxKey,
+    SortDir
+  >;
 
-  const [{ data: applications }, { data: auditions }] = await Promise.all([
-    supabase
-      .from("applications")
-      .select(
-        "id, applied, application_deadline, company:companies!applications_company_fkey(name, announced), processed:processed_applications(accepted)",
-      )
-      .eq("season_id", season.id)
-      .overrideTypes<ApplicationRow[], { merge: false }>(),
-    supabase
-      .from("auditions")
-      .select(
-        "id, date, application_id, applications!inner(application_deadline, season_id, company:companies!applications_company_fkey(name))",
-      )
-      .eq("applications.season_id", season.id)
-      .order("date", { ascending: true })
-      .overrideTypes<AuditionRow[], { merge: false }>(),
+  // 7 small queries in parallel (5 rows + a count each) + the season's total for "Delete all"
+  const [results, { count: seasonTotal }] = await Promise.all([
+    Promise.all(BOXES.map((b) => loadBox(supabase, b, season.id, dirs[b], 0, BOARD_PREVIEW - 1))),
+    supabase.from("applications").select("id", { count: "exact", head: true }).eq("season_id", season.id),
   ]);
+  const data = Object.fromEntries(BOXES.map((b, i) => [b, results[i]])) as Record<
+    BoxKey,
+    Awaited<ReturnType<typeof loadBox>>
+  >;
 
-  const today = todayISO();
-
-  // Sorted by deadline (empty last), then company name
-  const apps: BoardApplication[] = (applications ?? [])
-    .map((a) => ({
-      id: a.id,
-      applied: a.applied,
-      application_deadline: a.application_deadline,
-      company: a.company?.name ?? "",
-      announced: a.company?.announced ?? false,
-      accepted: one(a.processed)?.accepted ?? null,
-    }))
-    .sort(
-      (x, y) =>
-        (x.application_deadline ?? "9999").localeCompare(y.application_deadline ?? "9999") ||
-        x.company.localeCompare(y.company),
+  const box = (b: BoxKey) => {
+    const nextDir = dirs[b] === "desc" ? "asc" : undefined; // desc is the default, so leave it out
+    const dirQuery = dirs[b] === "asc" ? "&dir=asc" : "";
+    return (
+      <BoardBox
+        key={b}
+        t={t}
+        title={boxTitle(b, t)}
+        sortLabel={boxSortLabel(b, t)}
+        items={data[b].items}
+        total={data[b].total}
+        dir={dirs[b]}
+        toggleHref={homeHref(params, { [dirParam(b)]: nextDir })}
+        seeMoreHref={
+          data[b].total > BOARD_PREVIEW ? `/home/board/${b}?season=${season.id}${dirQuery}` : undefined
+        }
+      />
     );
+  };
 
-  const auds: BoardAudition[] = (auditions ?? []).map((au) => ({
-    id: au.id,
-    date: au.date,
-    application_id: au.application_id,
-    company: au.applications.company?.name ?? "",
-    application_deadline: au.applications.application_deadline,
-  }));
-
-  // Every application lands in exactly one bucket. Accepted ones show up via their auditions.
-  const notAnnounced: BoardApplication[] = [];
-  const announced: BoardApplication[] = [];
-  const applied: BoardApplication[] = [];
-  const missed: BoardApplication[] = [];
-  const denied: BoardApplication[] = [];
-
-  for (const a of apps) {
-    if (a.accepted === false) denied.push(a);
-    else if (a.accepted === true) continue;
-    else if (a.applied) applied.push(a);
-    else if (a.application_deadline && a.application_deadline < today) missed.push(a);
-    else if (a.announced) announced.push(a);
-    else notAnnounced.push(a);
-  }
-
-  const upcomingAuditions = auds.filter((au) => au.date >= today);
-  const pastAuditions = auds.filter((au) => au.date < today).reverse(); // most recent first
+  // Keep "Past activity" open after sorting one of its boxes
+  const pastOpen = PAST_BOXES.some((b) => str(params[dirParam(b)]) !== undefined);
 
   return (
     <>
-      <AuditionColumn t={t} title={t.home.upcomingAuditions} items={upcomingAuditions} />
+      {box("upcoming-auditions")}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <ApplicationColumn t={t} title={t.home.notAnnounced} items={notAnnounced} />
-        <ApplicationColumn t={t} title={t.home.announced} items={announced} />
-        <ApplicationColumn t={t} title={t.home.applied} items={applied} />
+        {box("not-announced")}
+        {box("announced")}
+        {box("applied")}
       </div>
 
-      <details className="border rounded p-3">
+      <details className="border rounded p-3" open={pastOpen}>
         <summary className="font-semibold cursor-pointer">{t.home.pastActivity}</summary>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
-          <ApplicationColumn t={t} title={t.home.missed} items={missed} />
-          <ApplicationColumn t={t} title={t.home.denied} items={denied} />
-          <AuditionColumn t={t} title={t.home.pastAuditions} items={pastAuditions} />
+          {box("missed")}
+          {box("denied")}
+          {box("past-auditions")}
         </div>
       </details>
 
-      {apps.length > 0 && (
+      {(seasonTotal ?? 0) > 0 && (
         <form action={deleteAllApplications}>
           <input type="hidden" name="season_id" value={season.id} />
           <ConfirmButton
@@ -242,8 +152,8 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  const season = seasons.find((s) => s.id === params.season) ?? pickDefaultSeason(seasons, todayISO())!;
-  const view = params.view === "map" ? "map" : "list";
+  const season = seasons.find((s) => s.id === str(params.season)) ?? pickDefaultSeason(seasons, todayISO())!;
+  const view = str(params.view) === "map" ? "map" : "list";
 
   return (
     <>
@@ -269,7 +179,7 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
       {view === "map" ? (
         <ApplicationsMap key={season.id} seasonId={season.id} />
       ) : (
-        <SeasonBoard season={season} t={t} />
+        <SeasonBoard season={season} t={t} params={params} />
       )}
     </>
   );
