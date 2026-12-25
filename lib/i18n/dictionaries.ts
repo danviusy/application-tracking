@@ -112,6 +112,10 @@ const en = {
     create: "Create season",
     save: "Save season",
     delete: "Delete season",
+    copyCompanies: "Copy companies from another season",
+    copyFrom: "Season to copy from",
+    copyHelp:
+      "Every company from that season gets a new, empty application here – whether it was announced, applied, accepted or denied. They all start as not applied and not announced, with no deadline. The old season is not changed, but \"Announced\" is reset on those companies.",
     confirmDelete: (title: string) =>
       `Delete "${title}"? This also deletes ALL its applications, auditions and history. This cannot be undone.`,
   },
@@ -335,6 +339,10 @@ const no: Dictionary = {
     create: "Opprett sesong",
     save: "Lagre sesong",
     delete: "Slett sesong",
+    copyCompanies: "Kopier kompanier fra en annen sesong",
+    copyFrom: "Sesong å kopiere fra",
+    copyHelp:
+      "Hvert kompani fra den sesongen får en ny, tom søknad her – uansett om det var utlyst, søkt, tatt opp eller avslått. Alle starter som ikke søkt og ikke utlyst, uten frist. Den gamle sesongen endres ikke, men «Utlyst» nullstilles på kompaniene.",
     confirmDelete: (title: string) =>
       `Slette «${title}»? ALLE søknader, auditioner og historikk i sesongen slettes også. Dette kan ikke angres.`,
   },

@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# SQL migrations run by hand in the Supabase SQL Editor (not committed)
+/supabase/local-migrations/

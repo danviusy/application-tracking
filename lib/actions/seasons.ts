@@ -13,17 +13,23 @@ function readSeason(formData: FormData) {
   return { title, start_date, end_date };
 }
 
+// Optionally copies the companies of an earlier season (see create_season in SQL)
 export async function createSeason(formData: FormData) {
+  const { title, start_date, end_date } = readSeason(formData);
+  const copyFrom =
+    formData.get("copy_companies") === "on" ? formData.get("copy_from")?.toString() || null : null;
+
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("seasons")
-    .insert(readSeason(formData))
-    .select("id")
-    .single();
+  const { data: id, error } = await supabase.rpc("create_season", {
+    p_title: title,
+    p_start_date: start_date,
+    p_end_date: end_date,
+    p_copy_from: copyFrom,
+  });
   if (error) throw new Error(error.message);
 
-  revalidatePath("/home");
-  redirect(`/home?season=${data.id}`);
+  revalidatePath("/home", "layout");
+  redirect(`/home?season=${id}`);
 }
 
 export async function updateSeason(formData: FormData) {
