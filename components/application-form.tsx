@@ -37,6 +37,20 @@ export function ApplicationForm({
     if (!city && place.city) setCity(place.city);
   };
 
+  // Controlled (not defaultChecked) so the boxes always show what was fetched: an
+  // uncontrolled checkbox keeps its old tick state when the page is shown again with
+  // fresh data. If the fetched values change, they replace what is shown.
+  const savedApplied = a?.applied ?? false;
+  const savedAnnounced = a?.announced ?? false;
+  const [applied, setApplied] = useState(savedApplied);
+  const [announced, setAnnounced] = useState(savedAnnounced);
+  const [seen, setSeen] = useState({ applied: savedApplied, announced: savedAnnounced });
+  if (seen.applied !== savedApplied || seen.announced !== savedAnnounced) {
+    setSeen({ applied: savedApplied, announced: savedAnnounced });
+    setApplied(savedApplied);
+    setAnnounced(savedAnnounced);
+  }
+
   return (
     <form
       action={isEdit ? updateApplication : addApplication}
@@ -96,10 +110,10 @@ export function ApplicationForm({
       <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border rounded p-2" />
 
       <label className="flex gap-2 items-center">
-        <input name="applied" type="checkbox" defaultChecked={a?.applied ?? false} /> {t.form.applied}
+        <input name="applied" type="checkbox" checked={applied} onChange={(e) => setApplied(e.target.checked)} /> {t.form.applied}
       </label>
       <label className="flex gap-2 items-center">
-        <input name="announced" type="checkbox" defaultChecked={a?.announced ?? false} /> {t.form.announced}
+        <input name="announced" type="checkbox" checked={announced} onChange={(e) => setAnnounced(e.target.checked)} /> {t.form.announced}
       </label>
 
       <div className="flex gap-3 items-center">

@@ -28,6 +28,7 @@ export async function updateApplication(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/home");
+  revalidatePath(`/home/${id}/edit`); // so the edit page shows the saved values next time
   redirect(`/home?season=${fields.season_id}`);
 }
 
