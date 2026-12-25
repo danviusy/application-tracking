@@ -16,13 +16,14 @@ import {
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_MAP_ID,
   WORLD_CENTER,
+  WORLD_RESTRICTION,
   geohashPrecisionForZoom,
 } from "@/lib/maps";
 import { todayISO } from "@/lib/seasons";
 import { countryLabel } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import type { MapCluster } from "@/lib/types";
+import { one, type MapCluster } from "@/lib/types";
 import {
   APPLICATION_ROW_SELECT,
   flattenApplication,
@@ -34,8 +35,19 @@ const MAP_ID = "applications-map";
 
 type LatLng = { lat: number; lng: number };
 
-// The marker the user tapped
-type Selected = { id: string; position: LatLng };
+// One application in a "same place" list
+type ListItem = { id: string; company: string; city: string | null };
+
+// Several applications at (almost) the same spot: show them as a list
+type ListSelected = { kind: "list"; position: LatLng; items: ListItem[] };
+
+// One application: show its preview. `back` = the list it was picked from.
+type OneSelected = { kind: "one"; id: string; position: LatLng; back?: ListSelected };
+
+type Selected = OneSelected | ListSelected;
+
+// Points closer together than this (degrees, about 50 m) count as the same place
+const SAME_PLACE = 0.0005;
 
 // What the preview shows, loaded when a marker is tapped
 type Preview = ApplicationRow;
@@ -102,33 +114,94 @@ function ApplicationsMapInner({ seasonId }: { seasonId: string }) {
         mapId={GOOGLE_MAPS_MAP_ID}
         defaultCenter={WORLD_CENTER}
         defaultZoom={2}
+        restriction={WORLD_RESTRICTION}
         gestureHandling="greedy"
         onIdle={onIdle}
         onClick={() => setSelected(null)}
         style={{ height: 500 }}
       >
-        <ClusterMarkers clusters={clusters} onSelect={setSelected} />
-        {selected && (
+        <ClusterMarkers seasonId={seasonId} clusters={clusters} onSelect={setSelected} />
+        {selected?.kind === "one" && (
           <MarkerPreview
             key={selected.id}
             selected={selected}
+            onBack={selected.back ? () => setSelected(selected.back!) : undefined}
             onClose={() => setSelected(null)}
           />
+        )}
+        {selected?.kind === "list" && (
+          <ClusterList selected={selected} onSelect={setSelected} onClose={() => setSelected(null)} />
         )}
       </Map>
     </div>
   );
 }
 
+type ClusterRowRaw = {
+  id: string;
+  companies: { name: string } | { name: string }[] | null;
+  company_locations:
+    | { city: string | null; lat: number; lng: number }
+    | { city: string | null; lat: number; lng: number }[]
+    | null;
+};
+
 function ClusterMarkers({
+  seasonId,
   clusters,
   onSelect,
 }: {
+  seasonId: string;
   clusters: MapCluster[];
   onSelect: (selected: Selected) => void;
 }) {
   const map = useMap(MAP_ID);
   const { t } = useI18n();
+
+  // Tapping a cluster: if everything in it is at (almost) the same spot, zooming won't
+  // separate the markers, so show a list instead. Otherwise zoom to fit the cluster.
+  async function openCluster(c: MapCluster, position: LatLng) {
+    if (!map) return;
+    const zoomIn = () => {
+      map.panTo(position);
+      map.setZoom((map.getZoom() ?? 2) + 2);
+    };
+
+    const { data, error } = await createClient()
+      .from("applications")
+      .select(
+        "id, companies!applications_company_fkey(name), company_locations!applications_location_fkey!inner(city, lat, lng)",
+      )
+      .eq("season_id", seasonId)
+      .like("company_locations.geohash", `${c.cell}%`) // same geohash cell as the cluster
+      .not("company_locations.lat", "is", null)
+      .limit(500)
+      .overrideTypes<ClusterRowRaw[], { merge: false }>();
+    if (error || !data?.length) return zoomIn();
+
+    const rows = data.flatMap((r) => {
+      const loc = one(r.company_locations);
+      return loc ? [{ id: r.id, company: one(r.companies)?.name ?? "", city: loc.city, lat: loc.lat, lng: loc.lng }] : [];
+    });
+    if (!rows.length) return zoomIn();
+
+    const lats = rows.map((r) => r.lat);
+    const lngs = rows.map((r) => r.lng);
+    const south = Math.min(...lats), north = Math.max(...lats);
+    const west = Math.min(...lngs), east = Math.max(...lngs);
+
+    if (north - south < SAME_PLACE && east - west < SAME_PLACE) {
+      onSelect({
+        kind: "list",
+        position,
+        items: rows
+          .map(({ id, company, city }) => ({ id, company, city }))
+          .sort((a, b) => a.company.localeCompare(b.company)),
+      });
+      return;
+    }
+    map.fitBounds({ north, south, east, west }, 60);
+  }
 
   return clusters.map((c) => {
     const position = { lat: c.lat, lng: c.lng };
@@ -141,22 +214,18 @@ function ClusterMarkers({
           key={c.cell}
           position={position}
           title={c.company ?? undefined}
-          onClick={() => onSelect({ id, position })}
+          onClick={() => onSelect({ kind: "one", id, position })}
         />
       );
     }
 
-    // Cluster -> marker with the count, click zooms in on it
+    // Cluster -> marker with the count, click zooms in on it (or lists it, see openCluster)
     return (
       <AdvancedMarker
         key={c.cell}
         position={position}
         title={t.map.applicationsCount(c.total)}
-        onClick={() => {
-          if (!map) return;
-          map.panTo(position);
-          map.setZoom((map.getZoom() ?? 2) + 2);
-        }}
+        onClick={() => openCluster(c, position)}
       >
         <Pin glyphText={String(c.total)} />
       </AdvancedMarker>
@@ -164,8 +233,52 @@ function ClusterMarkers({
   });
 }
 
+// Popup listing applications that share (almost) the same spot; tap one to see its preview
+function ClusterList({
+  selected,
+  onSelect,
+  onClose,
+}: {
+  selected: ListSelected;
+  onSelect: (selected: Selected) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <InfoWindow
+      position={selected.position}
+      pixelOffset={[0, -40]}
+      onCloseClick={onClose}
+      headerContent={<span className="font-semibold">{t.map.applicationsCount(selected.items.length)}</span>}
+    >
+      <ul className="flex flex-col gap-1 text-sm">
+        {selected.items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className="underline text-left"
+              onClick={() => onSelect({ kind: "one", id: item.id, position: selected.position, back: selected })}
+            >
+              {item.company}
+              {item.city && `, ${item.city}`}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </InfoWindow>
+  );
+}
+
 // Small popup above a tapped marker, with a link to the full application
-function MarkerPreview({ selected, onClose }: { selected: Selected; onClose: () => void }) {
+function MarkerPreview({
+  selected,
+  onBack,
+  onClose,
+}: {
+  selected: OneSelected;
+  onBack?: () => void;
+  onClose: () => void;
+}) {
   const { locale, t } = useI18n();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +313,11 @@ function MarkerPreview({ selected, onClose }: { selected: Selected; onClose: () 
       onCloseClick={onClose}
       headerContent={<span className="font-semibold">{preview?.company ?? t.common.loading}</span>}
     >
+      {onBack && (
+        <button type="button" className="text-sm underline mb-1" onClick={onBack}>
+          {t.map.backToList}
+        </button>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {preview && (
         <div className="flex flex-col gap-1 text-sm">

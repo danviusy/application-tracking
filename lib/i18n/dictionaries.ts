@@ -190,6 +190,7 @@ const en = {
     nextAudition: "Next audition",
     notFound: "Application not found",
     applicationsCount: (n: number) => `${n} applications`,
+    backToList: "← Back to the list",
     status: {
       notAnnounced: "Not announced",
       announced: "Announced",
@@ -426,6 +427,7 @@ const no: Dictionary = {
     nextAudition: "Neste audition",
     notFound: "Fant ikke søknaden",
     applicationsCount: (n: number) => `${n} søknader`,
+    backToList: "← Tilbake til listen",
     status: {
       notAnnounced: "Ikke utlyst",
       announced: "Utlyst",
