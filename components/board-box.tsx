@@ -56,18 +56,22 @@ export function BoardBox({
         // flex-1 + min-h-0 + overflow-hidden: takes the space that is left; cards that don't fit are cut off
         <ul className={`flex flex-col gap-2 ${fixedHeight ? "flex-1 min-h-0 overflow-hidden" : ""}`}>
           {items.map((item) => (
-            <li key={item.key} className="bg-white default-border green-border p-2 ">
-              <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium">
-                {item.company}
+            <li key={item.key}>
+              {/* The whole card is the link (block = fills the card) */}
+              <Link
+                href={`/home/${item.applicationId}/edit`}
+                className="block bg-white default-border green-border p-2"
+              >
+                <div className="text-sm font-medium">{item.company}</div>
+                {(item.deadline || alwaysShowDeadline) && (
+                  <div className="text-xs">{t.home.deadline}: {item.deadline ?? t.home.noDeadline}</div>
+                )}
+                {item.auditionDate && <div className="text-xs">{t.home.audition}: {item.auditionDate}</div>}
+                {item.appliedAt && <div className="text-xs">{t.lists.appliedOn}: {item.appliedAt}</div>}
+                {item.processedAt && (
+                  <div className="text-xs">{t.lists.answeredOn}: {item.processedAt.slice(0, 10)}</div>
+                )}
               </Link>
-              {(item.deadline || alwaysShowDeadline) && (
-                <div className="text-xs">{t.home.deadline}: {item.deadline ?? t.home.noDeadline}</div>
-              )}
-              {item.auditionDate && <div className="text-xs">{t.home.audition}: {item.auditionDate}</div>}
-              {item.appliedAt && <div className="text-xs">{t.lists.appliedOn}: {item.appliedAt}</div>}
-              {item.processedAt && (
-                <div className="text-xs">{t.lists.answeredOn}: {item.processedAt.slice(0, 10)}</div>
-              )}
             </li>
           ))}
         </ul>

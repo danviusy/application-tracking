@@ -21,6 +21,7 @@ function toDate(iso: string | null): Date | null {
 // Same column order as the import, so an exported file can be imported again
 export function ExportSeason({ season }: { season: Season }) {
   const { locale, t } = useI18n();
+  const [format, setFormat] = useState<"xlsx" | "ods">("xlsx");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,22 +85,19 @@ export function ExportSeason({ season }: { season: Season }) {
   return (
     <section className="border p-3 flex flex-col gap-2">
       <h2 className="font-semibold text-lg">{t.export.title}</h2>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => exportAs("xlsx")}
-          disabled={busy}
-          className="border px-3 py-1 text-sm"
+      {/* Pick a file type, then export */}
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label={t.export.format}
+          value={format}
+          onChange={(e) => setFormat(e.target.value as "xlsx" | "ods")}
+          className="border p-1 text-sm"
         >
-          {busy ? t.export.exporting : t.export.excel}
-        </button>
-        <button
-          type="button"
-          onClick={() => exportAs("ods")}
-          disabled={busy}
-          className="border px-3 py-1 text-sm"
-        >
-          {busy ? t.export.exporting : t.export.ods}
+          <option value="xlsx">{t.export.excel}</option>
+          <option value="ods">{t.export.ods}</option>
+        </select>
+        <button type="button" onClick={() => exportAs(format)} disabled={busy} className="border px-3 py-1 text-sm">
+          {busy ? t.export.exporting : t.export.button}
         </button>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}

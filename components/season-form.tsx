@@ -38,7 +38,7 @@ export async function SeasonForm({ season }: { season?: Season }) {
       {previous.length > 0 && <CopyFromSeason seasons={previous} />}
 
       <div className="flex gap-3 items-center">
-        <button type="submit" className="bg-foreground text-background p-2 px-4">
+        <button type="submit" className="default-border success-button text-background p-2 px-4">
           {season ? t.season.save : t.season.create}
         </button>
         <Link href={season ? `/home?season=${season.id}` : "/home"} className="text-sm underline">

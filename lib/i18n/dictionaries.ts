@@ -122,7 +122,6 @@ const en = {
     save: "Save season",
     delete: "Delete season",
     copyCompanies: "Copy companies from another season",
-    copyFrom: "Season to copy from",
     confirmDelete: (title: string) =>
       `Delete "${title}"? This also deletes ALL its applications, auditions and history. This cannot be undone.`,
   },
@@ -224,8 +223,10 @@ const en = {
   },
   export: {
     title: "Export",
-    excel: "Export to Excel (.xlsx)",
-    ods: "Export to OpenDocument (.ods)",
+    format: "File type",
+    excel: "Excel (.xlsx)",
+    ods: "OpenDocument (.ods)",
+    button: "Export",
     exporting: "Exporting…",
     // Header row; same column order as the import
     headers: [
@@ -280,7 +281,7 @@ const no: Dictionary = {
     deleteAllInSeason: "Slett alle kompanier",
     seeMore: "Se mer",
     noDeadline: "ikke satt",
-    backToBoard: "Tilbake til sesongen",
+    backToBoard: "Tilbake",
     sortDesc: "nyeste / seneste først",
     sortAsc: "eldste / tidligste først",
     sortUpdated: "Nylig lagt til eller endret",
@@ -353,11 +354,10 @@ const no: Dictionary = {
     title: "Tittel",
     startDate: "Startdato",
     endDate: "Sluttdato",
-    create: "Opprett sesong",
+    create: "Opprett",
     save: "Lagre sesong",
     delete: "Slett sesong",
     copyCompanies: "Kopier kompanier fra en annen sesong",
-    copyFrom: "Sesong å kopiere fra",
     confirmDelete: (title: string) =>
       `Slette «${title}»? ALLE søknader, auditioner og historikk i sesongen slettes også. Dette kan ikke angres.`,
   },
@@ -459,8 +459,10 @@ const no: Dictionary = {
   },
   export: {
     title: "Eksport",
-    excel: "Eksporter til Excel (.xlsx)",
-    ods: "Eksporter til OpenDocument (.ods)",
+    format: "Filtype",
+    excel: "Excel (.xlsx)",
+    ods: "OpenDocument (.ods)",
+    button: "Eksporter",
     exporting: "Eksporterer…",
     headers: [
       "Kompani", "Land", "By", "Link nettside", "Link Audition", "Instagram",

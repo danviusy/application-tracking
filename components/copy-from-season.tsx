@@ -19,7 +19,6 @@ export function CopyFromSeason({ seasons }: { seasons: Season[] }) {
 
       {copy && (
         <>
-          <label htmlFor="copy_from" className="text-sm">{t.season.copyFrom}</label>
           <select id="copy_from" name="copy_from" defaultValue={seasons[0].id} className="border p-2">
             {seasons.map((s) => (
               <option key={s.id} value={s.id}>

@@ -62,7 +62,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
 
       {/* Answer: only once the company is announced AND the application is applied (as saved) */}
       {canAnswer && (
-        <section className="border p-3 flex flex-col gap-2">
+        <section className="default-border green-border bg-emerald-50 p-3 flex flex-col gap-2">
           <h2 className="font-semibold text-lg">{t.edit.answer}</h2>
           <p className="text-sm">{t.edit.status}: {status}</p>
 
@@ -78,7 +78,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         </section>
       )}
 
-      <section className="border p-3 flex flex-col gap-2">
+      <section className="default-border green-border bg-emerald-50 p-3 flex flex-col gap-2">
         {/* Accepted: title with an "Add another audition" button in the upper right */}
         {accepted === true ? (
           <AddAudition applicationId={application.id} title={t.edit.auditions} />
