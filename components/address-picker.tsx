@@ -206,11 +206,11 @@ function AddressPickerInner({
         onChange={(e) => onAddressInput(e.target.value)}
         placeholder={t.address.placeholder}
         autoComplete="off"
-        className="border rounded p-2"
+        className="border p-2"
       />
 
       {suggestions.length > 0 && (
-        <ul className="border rounded">
+        <ul className="border">
           {suggestions.map((s, i) => (
             <li key={s.placePrediction?.placeId ?? i} className="border-b last:border-b-0">
               <button type="button" onClick={() => pickSuggestion(s)} className="w-full text-left p-2 text-sm">
@@ -227,7 +227,7 @@ function AddressPickerInner({
       <input type="hidden" name="lng" value={position?.lng ?? ""} />
 
       {/* The map needs a height to be visible at all - restyle as you like */}
-      <div className="border rounded overflow-hidden">
+      <div className="border overflow-hidden">
         <Map
           id={MAP_ID}
           mapId={GOOGLE_MAPS_MAP_ID}

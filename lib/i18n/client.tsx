@@ -5,7 +5,7 @@ import { dictionaries, type Dictionary, type Locale } from "@/lib/i18n/dictionar
 
 type I18n = { locale: Locale; t: Dictionary };
 
-const I18nContext = createContext<I18n>({ locale: "en", t: dictionaries.en });
+const I18nContext = createContext<I18n>({ locale: "no", t: dictionaries.no });
 
 // Only the locale crosses the server -> client boundary; the dictionary contains
 // functions, so the client looks it up itself.

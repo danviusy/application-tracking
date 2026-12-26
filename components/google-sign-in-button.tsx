@@ -29,7 +29,7 @@ export function GoogleSignInButton() {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button onClick={signIn} disabled={isLoading} className="w-full">
+      <Button onClick={signIn} disabled={isLoading} className="w-full default-border bg-white text-black border hover:bg-gray-100">
         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
           <path
             fill="#4285F4"

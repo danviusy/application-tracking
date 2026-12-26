@@ -6,7 +6,7 @@ export default function NewSeasonPage() {
   return (
     <>
       <PageTitle page="newSeason" />
-      {/* SeasonForm reads the language cookie, so it streams inside <Suspense> */}
+      {/* SeasonForm loads data, so it streams inside <Suspense> */}
       <Suspense fallback={<LoadingText />}>
         <SeasonForm />
       </Suspense>

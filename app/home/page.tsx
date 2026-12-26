@@ -98,7 +98,7 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
         {box("applied")}
       </div>
 
-      <details className="border rounded p-3" open={pastOpen}>
+      <details className="border p-3" open={pastOpen}>
         <summary className="font-semibold cursor-pointer">{t.home.pastActivity}</summary>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
           {box("missed")}
@@ -112,7 +112,7 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
           <input type="hidden" name="season_id" value={season.id} />
           <ConfirmButton
             message={t.home.confirmDeleteAll(season.title)}
-            className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+            className="border border-red-600 text-red-600 px-3 py-1 text-sm"
           >
             {t.home.deleteAllInSeason}
           </ConfirmButton>
@@ -166,7 +166,7 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
         <Link href="/home/seasons/new" className="underline">
           {t.home.newSeason}
         </Link>
-        <Link href={`/home/new?season=${season.id}`} className="border rounded px-3 py-1 text-sm">
+        <Link href={`/home/new?season=${season.id}`} className="border px-3 py-1 text-sm">
           {t.home.newApplication}
         </Link>
       </div>

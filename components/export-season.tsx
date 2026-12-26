@@ -82,14 +82,14 @@ export function ExportSeason({ season }: { season: Season }) {
   };
 
   return (
-    <section className="border rounded p-3 flex flex-col gap-2">
+    <section className="border p-3 flex flex-col gap-2">
       <h2 className="font-semibold text-lg">{t.export.title}</h2>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => exportAs("xlsx")}
           disabled={busy}
-          className="border rounded px-3 py-1 text-sm"
+          className="border px-3 py-1 text-sm"
         >
           {busy ? t.export.exporting : t.export.excel}
         </button>
@@ -97,7 +97,7 @@ export function ExportSeason({ season }: { season: Season }) {
           type="button"
           onClick={() => exportAs("ods")}
           disabled={busy}
-          className="border rounded px-3 py-1 text-sm"
+          className="border px-3 py-1 text-sm"
         >
           {busy ? t.export.exporting : t.export.ods}
         </button>

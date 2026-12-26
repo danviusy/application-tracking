@@ -20,7 +20,7 @@ export function SeasonSelect({
   return (
     <select
       aria-label={t.form.season}
-      className="border rounded p-1"
+      className="border p-1"
       value={currentId}
       onChange={(e) => router.push(`/home?season=${e.target.value}&view=${view}`)}
     >

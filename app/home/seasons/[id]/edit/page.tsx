@@ -31,7 +31,7 @@ async function EditSeasonContent({ params }: { params: Promise<{ id: string }> }
       <form action={deleteSeason}>
         <input type="hidden" name="id" value={season.id} />
         <ConfirmButton
-          className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+          className="border border-red-600 text-red-600 px-3 py-1 text-sm"
           message={t.season.confirmDelete(season.title)}
         >
           {t.season.delete}

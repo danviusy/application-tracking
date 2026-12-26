@@ -46,7 +46,7 @@ export function CodeBlock({ code }: { code: string }) {
   };
 
   return (
-    <pre className="bg-muted rounded-md p-6 my-6 relative">
+    <pre className="bg-muted p-6 my-6 relative">
       <Button
         size="icon"
         onClick={copy}

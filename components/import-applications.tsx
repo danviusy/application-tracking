@@ -76,7 +76,7 @@ export function ImportApplications({
     });
 
   return (
-    <section className="border rounded p-3 flex flex-col gap-2">
+    <section className="border p-3 flex flex-col gap-2">
       <h2 className="font-semibold text-lg">{t.import.title}</h2>
       <p className="text-sm">
         {t.import.help} <em>{t.import.columns}</em>
@@ -89,7 +89,7 @@ export function ImportApplications({
         id="import-season"
         value={seasonId}
         onChange={(e) => setSeasonId(e.target.value)}
-        className="border rounded p-2 max-w-md"
+        className="border p-2 max-w-md"
       >
         {seasons.map((s) => (
           <option key={s.id} value={s.id}>
@@ -170,7 +170,7 @@ export function ImportApplications({
             type="button"
             onClick={runImport}
             disabled={pending || importable.length === 0}
-            className="border rounded px-3 py-1 text-sm self-start"
+            className="border px-3 py-1 text-sm self-start"
           >
             {pending ? t.import.importing : t.import.importButton(importable.length)}
           </button>

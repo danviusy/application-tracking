@@ -22,8 +22,8 @@ export function AcceptToAudition({ applicationId, accepted }: { applicationId: s
       {checked && (
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="audition_date" className="text-sm">{t.edit.auditionDate}</label>
-          <input id="audition_date" name="audition_date" type="date" required className="border rounded p-1" />
-          <button type="submit" className="border rounded px-3 py-1 text-sm">
+          <input id="audition_date" name="audition_date" type="date" required className="border p-1" />
+          <button type="submit" className="border px-3 py-1 text-sm">
             {accepted ? t.edit.addAnotherAudition : t.edit.saveAudition}
           </button>
         </div>

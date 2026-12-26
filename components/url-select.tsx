@@ -21,7 +21,7 @@ export function UrlSelect({
         const option = options.find((o) => o.value === e.target.value);
         if (option) router.push(option.href);
       }}
-      className="border rounded p-1"
+      className="border p-1"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

@@ -77,7 +77,7 @@ export function ApplicationForm({
       {a && <input type="hidden" name="id" value={a.id} />}
 
       <label htmlFor="season_id" className="text-sm">{t.form.season}</label>
-      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border rounded p-2">
+      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border p-2">
         {seasons.map((s) => (
           <option key={s.id} value={s.id}>
             {s.title} ({s.start_date} – {s.end_date})
@@ -97,7 +97,7 @@ export function ApplicationForm({
         list={isEdit ? undefined : "company-options"}
         autoComplete="off"
         required
-        className="border rounded p-2"
+        className="border p-2"
       />
       {!isEdit && (
         <datalist id="company-options">
@@ -107,8 +107,8 @@ export function ApplicationForm({
         </datalist>
       )}
 
-      <input name="website_url" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.website} className="border rounded p-2" />
-      <input name="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder={t.form.instagram} className="border rounded p-2" />
+      <input name="website_url" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.website} className="border p-2" />
+      <input name="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder={t.form.instagram} className="border p-2" />
       <label className="flex gap-2 items-center">
         <input name="announced" type="checkbox" checked={announced} onChange={(e) => setAnnounced(e.target.checked)} /> {t.form.announced}
       </label>
@@ -117,7 +117,7 @@ export function ApplicationForm({
       {locations.length > 0 && (
         <>
           <label htmlFor="location_id" className="text-sm">{t.form.location}</label>
-          <select id="location_id" name="location_id" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border rounded p-2">
+          <select id="location_id" name="location_id" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border p-2">
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
                 {locationName(l, locale, t.form.unnamedLocation)}
@@ -134,7 +134,7 @@ export function ApplicationForm({
       {/* --- This season's application --- */}
       <h2 className="font-semibold text-lg mt-2">{t.form.applicationSection}</h2>
 
-      <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border rounded p-2" />
+      <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border p-2" />
 
       {/* Only announced companies have a deadline. Unticking hides the field, and saving then clears the deadline. */}
       {announced && (
@@ -147,12 +147,12 @@ export function ApplicationForm({
             defaultValue={a?.application_deadline ?? ""}
             min={season?.start_date}
             max={season?.end_date}
-            className="border rounded p-2"
+            className="border p-2"
           />
         </>
       )}
 
-      <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border rounded p-2" />
+      <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border p-2" />
 
       <label className="flex gap-2 items-center">
         <input name="applied" type="checkbox" checked={applied} onChange={(e) => setApplied(e.target.checked)} /> {t.form.applied}
@@ -160,12 +160,12 @@ export function ApplicationForm({
       {applied && (
         <>
           <label htmlFor="applied_at" className="text-sm">{t.form.appliedAt}</label>
-          <input id="applied_at" name="applied_at" type="date" defaultValue={a?.applied_at ?? ""} className="border rounded p-2" />
+          <input id="applied_at" name="applied_at" type="date" defaultValue={a?.applied_at ?? ""} className="border p-2" />
         </>
       )}
 
       <div className="flex gap-3 items-center">
-        <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
+        <button type="submit" className="bg-foreground text-background p-2 px-4">
           {isEdit ? t.form.saveChanges : t.form.addApplication}
         </button>
         <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
@@ -195,7 +195,7 @@ export function LocationFields({ location }: { location?: CompanyLocation }) {
 
   return (
     <>
-      <input name="location_label" defaultValue={location?.label ?? ""} placeholder={t.form.locationLabel} className="border rounded p-2" />
+      <input name="location_label" defaultValue={location?.label ?? ""} placeholder={t.form.locationLabel} className="border p-2" />
 
       <input
         name="country"
@@ -204,7 +204,7 @@ export function LocationFields({ location }: { location?: CompanyLocation }) {
         placeholder={t.form.country}
         list="country-options"
         autoComplete="off"
-        className="border rounded p-2"
+        className="border p-2"
       />
       <datalist id="country-options">
         {countryOptions.map((c) => (
@@ -212,7 +212,7 @@ export function LocationFields({ location }: { location?: CompanyLocation }) {
         ))}
       </datalist>
 
-      <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.form.city} className="border rounded p-2" />
+      <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.form.city} className="border p-2" />
 
       <AddressPicker
         country={country}

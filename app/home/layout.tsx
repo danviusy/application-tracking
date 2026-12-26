@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/logout-button";
-import { LanguageSwitch } from "@/components/language-switch";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -20,7 +19,7 @@ async function UserInfo() {
   );
 }
 
-// Reads the language cookie, so the whole shell renders inside <Suspense>.
+// Reads the signed-in user, so the whole shell renders inside <Suspense>.
 // Everything under /home can call getI18n() / useI18n().
 async function Shell({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getI18n();
@@ -42,7 +41,6 @@ async function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
             <div className="flex items-center gap-4">
-              <LanguageSwitch />
               <Suspense>
                 <UserInfo />
               </Suspense>

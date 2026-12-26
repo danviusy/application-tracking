@@ -30,7 +30,7 @@ export function BoardBox({
   const arrowLabel = `${sortLabel}: ${dir === "desc" ? t.home.sortDesc : t.home.sortAsc}`;
 
   return (
-    <section className="border rounded p-3 flex flex-col gap-2">
+    <section className="border p-3 flex flex-col gap-2">
       <div className="flex justify-between items-center gap-2">
         <h3 className="font-semibold">
           {title} ({total})
@@ -46,7 +46,7 @@ export function BoardBox({
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((item) => (
-            <li key={item.key} className="border rounded p-2">
+            <li key={item.key} className="border p-2">
               <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium underline">
                 {item.company}
               </Link>

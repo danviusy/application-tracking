@@ -106,7 +106,7 @@ function ApplicationsMapInner({ seasonId }: { seasonId: string }) {
   }, [seasonId]);
 
   return (
-    <div className="border rounded overflow-hidden">
+    <div className="border overflow-hidden">
       {error && <p className="text-sm text-red-600 p-2">{error}</p>}
       {/* The map needs a height to be visible at all - restyle as you like */}
       <Map
@@ -327,7 +327,7 @@ function MarkerPreview({
           <div>{t.edit.status}: {statusLabel(preview, today, t)}</div>
           {preview.application_deadline && <div>{t.home.deadline}: {preview.application_deadline}</div>}
           {nextAudition && <div>{t.map.nextAudition}: {nextAudition}</div>}
-          <Link href={`/home/${preview.id}/edit`} className="border rounded px-3 py-1 text-sm self-start mt-1">
+          <Link href={`/home/${preview.id}/edit`} className="border px-3 py-1 text-sm self-start mt-1">
             {t.map.openApplication}
           </Link>
         </div>

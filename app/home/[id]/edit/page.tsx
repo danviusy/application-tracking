@@ -57,7 +57,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
     <>
       <ApplicationForm application={application} companies={companies} seasons={seasons ?? []} />
 
-      <section className="border rounded p-3 flex flex-col gap-2">
+      <section className="border p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.edit.answer}</h2>
         <p className="text-sm">{t.edit.status}: {status}</p>
 
@@ -67,24 +67,24 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         {accepted !== false && (
           <form action={denyApplication}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.denied}</button>
+            <button type="submit" className="border px-3 py-1 text-sm">{t.edit.denied}</button>
           </form>
         )}
 
         {accepted !== null && (
           <form action={resetAnswer}>
             <input type="hidden" name="id" value={application.id} />
-            <button type="submit" className="border rounded px-3 py-1 text-sm">{t.edit.resetAnswer}</button>
+            <button type="submit" className="border px-3 py-1 text-sm">{t.edit.resetAnswer}</button>
           </form>
         )}
       </section>
 
-      <section className="border rounded p-3 flex flex-col gap-2">
+      <section className="border p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.edit.auditions}</h2>
         {auditions && auditions.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {auditions.map((au) => (
-              <li key={au.id} className="border rounded p-2 flex justify-between items-center text-sm">
+              <li key={au.id} className="border p-2 flex justify-between items-center text-sm">
                 {au.date}
                 <form action={deleteAudition}>
                   <input type="hidden" name="id" value={au.id} />
@@ -101,7 +101,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         )}
       </section>
 
-      <section className="border rounded p-3 flex flex-col gap-2">
+      <section className="border p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.edit.history}</h2>
         {application.applied_at || processed ? (
           <ul className="flex flex-col gap-1 text-sm">
@@ -126,7 +126,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         <input type="hidden" name="season_id" value={application.season_id} />
         <ConfirmButton
           message={t.edit.confirmDeleteApplication(application.company.name)}
-          className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+          className="border border-red-600 text-red-600 px-3 py-1 text-sm"
         >
           {t.edit.deleteApplication}
         </ConfirmButton>

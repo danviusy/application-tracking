@@ -60,18 +60,18 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
         <input type="hidden" name="id" value={company.id} />
 
         <label htmlFor="name" className="text-sm">{t.companies.name}</label>
-        <input id="name" name="name" defaultValue={company.name} required className="border rounded p-2" />
+        <input id="name" name="name" defaultValue={company.name} required className="border p-2" />
 
-        <input name="website_url" type="url" defaultValue={company.website_url ?? ""} placeholder={t.form.website} className="border rounded p-2" />
-        <input name="instagram" defaultValue={company.instagram ?? ""} placeholder={t.form.instagram} className="border rounded p-2" />
-        <textarea name="notes" defaultValue={company.notes ?? ""} placeholder={t.companies.notes} className="border rounded p-2" />
+        <input name="website_url" type="url" defaultValue={company.website_url ?? ""} placeholder={t.form.website} className="border p-2" />
+        <input name="instagram" defaultValue={company.instagram ?? ""} placeholder={t.form.instagram} className="border p-2" />
+        <textarea name="notes" defaultValue={company.notes ?? ""} placeholder={t.companies.notes} className="border p-2" />
 
         <label className="flex gap-2 items-center">
           <input name="announced" type="checkbox" defaultChecked={company.announced} /> {t.companies.announced}
         </label>
 
         <div className="flex gap-3 items-center">
-          <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
+          <button type="submit" className="bg-foreground text-background p-2 px-4">
             {t.companies.save}
           </button>
           <Link href="/home/companies" className="text-sm underline">
@@ -81,7 +81,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
       </form>
 
       {/* --- Locations --- */}
-      <section className="border rounded p-3 flex flex-col gap-2">
+      <section className="border p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.companies.locationsTitle}</h2>
 
         {locations.length === 0 ? (
@@ -91,7 +91,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
             {locations.map((l) => {
               const name = locationName(l, locale, t.form.unnamedLocation);
               return (
-                <li key={l.id} className="border rounded p-2 flex justify-between items-center gap-3 text-sm">
+                <li key={l.id} className="border p-2 flex justify-between items-center gap-3 text-sm">
                   <span>
                     {name}
                     {l.address && <span className="block text-xs">{l.address}</span>}
@@ -115,7 +115,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
         )}
 
         {!editing && (
-          <Link href={`/home/companies/${company.id}?location=new`} className="border rounded px-3 py-1 text-sm self-start">
+          <Link href={`/home/companies/${company.id}?location=new`} className="border px-3 py-1 text-sm self-start">
             {t.companies.addLocation}
           </Link>
         )}
@@ -135,7 +135,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
             />
 
             <div className="flex gap-3 items-center">
-              <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
+              <button type="submit" className="bg-foreground text-background p-2 px-4">
                 {t.companies.saveLocation}
               </button>
               <Link href={`/home/companies/${company.id}`} className="text-sm underline">
@@ -147,7 +147,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
       </section>
 
       {/* --- Applications, newest season first --- */}
-      <section className="border rounded p-3 flex flex-col gap-2">
+      <section className="border p-3 flex flex-col gap-2">
         <h2 className="font-semibold text-lg">{t.companies.applicationsTitle}</h2>
         {apps.length === 0 ? (
           <p className="text-sm">{t.companies.noApplications}</p>
@@ -170,7 +170,7 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
         <input type="hidden" name="id" value={company.id} />
         <ConfirmButton
           message={t.companies.confirmDelete(company.name, apps.length)}
-          className="border border-red-600 text-red-600 rounded px-3 py-1 text-sm"
+          className="border border-red-600 text-red-600 px-3 py-1 text-sm"
         >
           {t.companies.delete}
         </ConfirmButton>

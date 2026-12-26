@@ -27,18 +27,18 @@ export async function SeasonForm({ season }: { season?: Season }) {
       {season && <input type="hidden" name="id" value={season.id} />}
 
       <label htmlFor="title" className="text-sm">{t.season.title}</label>
-      <input id="title" name="title" defaultValue={season?.title ?? ""} required className="border rounded p-2" />
+      <input id="title" name="title" defaultValue={season?.title ?? ""} required className="border p-2" />
 
       <label htmlFor="start_date" className="text-sm">{t.season.startDate}</label>
-      <input id="start_date" name="start_date" type="date" defaultValue={season?.start_date ?? ""} required className="border rounded p-2" />
+      <input id="start_date" name="start_date" type="date" defaultValue={season?.start_date ?? ""} required className="border p-2" />
 
       <label htmlFor="end_date" className="text-sm">{t.season.endDate}</label>
-      <input id="end_date" name="end_date" type="date" defaultValue={season?.end_date ?? ""} required className="border rounded p-2" />
+      <input id="end_date" name="end_date" type="date" defaultValue={season?.end_date ?? ""} required className="border p-2" />
 
       {previous.length > 0 && <CopyFromSeason seasons={previous} />}
 
       <div className="flex gap-3 items-center">
-        <button type="submit" className="bg-foreground text-background rounded p-2 px-4">
+        <button type="submit" className="bg-foreground text-background p-2 px-4">
           {season ? t.season.save : t.season.create}
         </button>
         <Link href={season ? `/home?season=${season.id}` : "/home"} className="text-sm underline">
