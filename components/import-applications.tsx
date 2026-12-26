@@ -149,8 +149,8 @@ export function ImportApplications({
                         <td className="border p-1">{countryLabel(r.payload.country, locale)}</td>
                         <td className="border p-1">{r.payload.city}</td>
                         <td className="border p-1">{r.payload.application_deadline}</td>
-                        <td className="border p-1">{r.payload.applied ? "✓" : ""}</td>
-                        <td className="border p-1">{r.payload.announced ? "✓" : ""}</td>
+                        <td className="border p-1">{r.payload.applied ? "X" : ""}</td>
+                        <td className="border p-1">{r.payload.announced ? "X" : ""}</td>
                         <td className={skipped ? "border p-1 text-red-600" : "border p-1"}>
                           {skipped
                             ? t.import.deadlineOutsideSeason

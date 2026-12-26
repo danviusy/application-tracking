@@ -65,6 +65,10 @@
   .danger-button {
     @apply bg-red-500 text-white hover:bg-red-600;
   }
+
+  .success-button {
+    @apply bg-emerald-500 text-white hover:bg-emerald-600;
+  }
 }
 
 /* Vine decoration (public/vine-vertical.png) down the right side */

@@ -57,7 +57,7 @@ async function CompanyList({ searchParams }: { searchParams: SearchParams }) {
                   {c.name}
                 </Link>
               </td>
-              <td className="border p-2">{c.announced ? "✓" : ""}</td>
+              <td className="border p-2">{c.announced ? "X" : ""}</td>
               <td className="border p-2">{c.company_locations[0]?.count ?? 0}</td>
               <td className="border p-2">{c.applications[0]?.count ?? 0}</td>
             </tr>

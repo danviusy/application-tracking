@@ -6,6 +6,7 @@ import { countryLabel, countryNames } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
 import { saveApplication } from "@/lib/actions/applications";
 import { todayISO } from "@/lib/seasons";
+import { APPLICATION_FORM_ID } from "@/lib/forms";
 import type { ApplicationDetails, CompanyLocation, CompanyWithLocations, Season } from "@/lib/types";
 import { AddressPicker, type ResolvedPlace } from "@/components/address-picker";
 
@@ -105,7 +106,7 @@ export function ApplicationForm({
   const location = locations.find((l) => l.id === locationId);
 
   return (
-    <form action={saveApplication} className="flex flex-col gap-4 max-w-5xl">
+    <form id={APPLICATION_FORM_ID} action={saveApplication} className="flex flex-col gap-4 max-w-5xl">
       {a && <input type="hidden" name="id" value={a.id} />}
 
       <div className="flex flex-col gap-2 max-w-md">
@@ -147,8 +148,7 @@ export function ApplicationForm({
           {/* Only a choice when the company already has a location */}
           {locations.length > 0 && (
             <>
-              <label htmlFor="location_id" className="text-sm">{t.form.location}</label>
-              <select id="location_id" name="location_id" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border p-2">
+              <select id="location_id" name="location_id" aria-label={t.form.location} value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border p-2">
                 {locations.map((l) => (
                   <option key={l.id} value={l.id}>
                     {locationName(l, locale, t.form.unnamedLocation)}
@@ -215,14 +215,17 @@ export function ApplicationForm({
         </div>
       </div>
 
-      <div className="flex gap-3 items-center">
-        <button type="submit" className="bg-emerald-600 default-border text-background p-2 px-4">
-          {isEdit ? t.form.saveChanges : t.form.addApplication}
-        </button>
-        <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
-          {t.common.cancel}
-        </Link>
-      </div>
+      {/* Edit page: the save/cancel buttons are further down the page (below Auditions) */}
+      {!isEdit && (
+        <div className="flex gap-3 items-center">
+          <button type="submit" className="bg-emerald-600 default-border text-background p-2 px-4">
+            {t.form.addApplication}
+          </button>
+          <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
+            {t.common.cancel}
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
