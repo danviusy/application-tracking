@@ -11,7 +11,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { countryLabel, matchCountry } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
-import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, WORLD_CENTER } from "@/lib/maps";
+import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, WORLD_CENTER, WORLD_RESTRICTION } from "@/lib/maps";
+import { OneWorld } from "@/components/one-world";
 
 const MAP_ID = "address-picker";
 
@@ -233,10 +234,12 @@ function AddressPickerInner({
           mapId={GOOGLE_MAPS_MAP_ID}
           defaultCenter={initialPosition ?? WORLD_CENTER}
           defaultZoom={initialPosition ? 15 : 2}
+          restriction={WORLD_RESTRICTION}
           gestureHandling="greedy"
           onClick={onMapClick}
           style={{ height: 300 }}
         >
+          <OneWorld mapId={MAP_ID} />
           {position && (
             <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
           )}

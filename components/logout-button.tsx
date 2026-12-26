@@ -15,5 +15,5 @@ export function LogoutButton() {
     router.push("/login");
   };
 
-  return <Button onClick={logout}>{t.nav.logout}</Button>;
+  return <Button variant="destructive" className="colorless-border" onClick={logout}>{t.nav.logout}</Button>;
 }

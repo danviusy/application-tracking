@@ -64,7 +64,7 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
     Awaited<ReturnType<typeof loadBox>>
   >;
 
-  const box = (b: BoxKey) => {
+  const box = (b: BoxKey, action?: React.ReactNode) => {
     const nextDir = dirs[b] === "desc" ? "asc" : undefined; // desc is the default, so leave it out
     const dirQuery = dirs[b] === "asc" ? "&dir=asc" : "";
     return (
@@ -77,10 +77,12 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
         total={data[b].total}
         dir={dirs[b]}
         alwaysShowDeadline={b === "announced"}
+        fixedHeight={b !== "upcoming-auditions"} // upcoming auditions grows with its cards
         toggleHref={homeHref(params, { [dirParam(b)]: nextDir })}
         seeMoreHref={
           data[b].total > BOARD_PREVIEW ? `/home/board/${b}?season=${season.id}${dirQuery}` : undefined
         }
+        action={action}
       />
     );
   };
@@ -93,12 +95,17 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
       {box("upcoming-auditions")}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {box("not-announced")}
+        {box(
+          "not-announced",
+          <Link href={`/home/new?season=${season.id}`} className="px-3 py-1 text-sm">
+            {t.home.newApplication}
+          </Link>,
+        )}
         {box("announced")}
         {box("applied")}
       </div>
 
-      <details className="border p-3" open={pastOpen}>
+      <details className="border p-3 bg-emerald-50" open={pastOpen}>
         <summary className="font-semibold cursor-pointer">{t.home.pastActivity}</summary>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
           {box("missed")}
@@ -158,16 +165,13 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex  flex-wrap items-center gap-3 text-sm">
         <SeasonSelect seasons={seasons} currentId={season.id} view={view} />
         <Link href={`/home/seasons/${season.id}/edit`} className="underline">
           {t.home.editSeason}
         </Link>
         <Link href="/home/seasons/new" className="underline">
           {t.home.newSeason}
-        </Link>
-        <Link href={`/home/new?season=${season.id}`} className="border px-3 py-1 text-sm">
-          {t.home.newApplication}
         </Link>
       </div>
 

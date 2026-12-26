@@ -18,7 +18,7 @@ export const BOXES = [
 export type BoxKey = (typeof BOXES)[number];
 export type SortDir = "asc" | "desc";
 
-export const BOARD_PREVIEW = 5; // rows per box on the board
+export const BOARD_PREVIEW = 10; // rows per box on the board
 export const PAST_BOXES: BoxKey[] = ["missed", "denied", "past-auditions"];
 
 export type BoardItem = {

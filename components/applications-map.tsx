@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { OneWorld } from "@/components/one-world";
 import {
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_MAP_ID,
@@ -120,6 +121,7 @@ function ApplicationsMapInner({ seasonId }: { seasonId: string }) {
         onClick={() => setSelected(null)}
         style={{ height: 500 }}
       >
+        <OneWorld mapId={MAP_ID} />
         <ClusterMarkers seasonId={seasonId} clusters={clusters} onSelect={setSelected} />
         {selected?.kind === "one" && (
           <MarkerPreview
@@ -260,7 +262,6 @@ function ClusterList({
               onClick={() => onSelect({ kind: "one", id: item.id, position: selected.position, back: selected })}
             >
               {item.company}
-              {item.city && `, ${item.city}`}
             </button>
           </li>
         ))}
@@ -314,7 +315,7 @@ function MarkerPreview({
       headerContent={<span className="font-semibold">{preview?.company ?? t.common.loading}</span>}
     >
       {onBack && (
-        <button type="button" className="text-sm underline mb-1" onClick={onBack}>
+        <button type="button" className="text-sm mb-1" onClick={onBack}>
           {t.map.backToList}
         </button>
       )}

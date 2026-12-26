@@ -12,7 +12,7 @@ async function LoginContent() {
     <I18nProvider locale={locale}>
       <div className="flex bg-emerald-500 min-h-svh w-full items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-sm flex flex-col gap-3">
-          <Card className="w-full bg-white default-border">
+          <Card className="w-full bg-white default-border green-border">
             <CardHeader>
               <CardTitle className="text-2xl">{t.login.title}</CardTitle>
             </CardHeader>

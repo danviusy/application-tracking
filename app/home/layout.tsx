@@ -26,19 +26,19 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <I18nProvider locale={locale}>
-      <main className="min-h-screen flex flex-col items-center">
+      <main className="min-h-screen bg-white flex flex-col items-center">
         <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
           <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
             <div className="flex items-center gap-4">
               <Link href="/home" className="font-semibold">
                 {t.nav.appTitle}
               </Link>
-              <Link href="/home/applications/not-applied" className="underline">
-                {t.nav.applications}
-              </Link>
+              {/* <Link href="/home/applications/not-applied" className="underline">
+                {t.nav.applications} 
+              </Link> 
               <Link href="/home/companies" className="underline">
                 {t.nav.companies}
-              </Link>
+              </Link>*/}
             </div>
             <div className="flex items-center gap-4">
               <Suspense>

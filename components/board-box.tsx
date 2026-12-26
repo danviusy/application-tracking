@@ -13,6 +13,8 @@ export function BoardBox({
   toggleHref,
   seeMoreHref,
   alwaysShowDeadline = false,
+  fixedHeight = false,
+  action,
   children,
 }: {
   t: Dictionary;
@@ -25,29 +27,37 @@ export function BoardBox({
   seeMoreHref?: string;
   /** Always show the deadline line, with "not set" when there is none (Announced box) */
   alwaysShowDeadline?: boolean;
+  /** Fixed-height box: cards that don't fit are hidden instead of making the box taller (board) */
+  fixedHeight?: boolean;
+  /** Shown on the same row as "See more" (e.g. a "New application" button) */
+  action?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const arrowLabel = `${sortLabel}: ${dir === "desc" ? t.home.sortDesc : t.home.sortAsc}`;
 
   return (
-    <section className="border p-3 flex flex-col gap-2">
+    <section className={`default-border bg-emerald-200 p-3 flex flex-col gap-2 ${fixedHeight ? "h-[32rem]" : ""}`}>
       <div className="flex justify-between items-center gap-2">
         <h3 className="font-semibold">
           {title} ({total})
         </h3>
         {/* Toggles DESC ⇄ ASC for this box only */}
-        <Link href={toggleHref} scroll={false} aria-label={arrowLabel} title={arrowLabel} className="text-sm">
-          {dir === "desc" ? "↓" : "↑"}
-        </Link>
+
+        {total > 1 && (
+          <Link href={toggleHref} scroll={false} aria-label={arrowLabel} title={arrowLabel} className="text-sm">
+            {dir === "desc" ? "↓" : "↑"}
+          </Link>
+        )}
       </div>
 
       {items.length === 0 ? (
         <p className="text-sm">{t.common.none}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        // flex-1 + min-h-0 + overflow-hidden: takes the space that is left; cards that don't fit are cut off
+        <ul className={`flex flex-col gap-2 ${fixedHeight ? "flex-1 min-h-0 overflow-hidden" : ""}`}>
           {items.map((item) => (
-            <li key={item.key} className="border p-2">
-              <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium underline">
+            <li key={item.key} className="bg-emerald-50 default-border border p-2 ">
+              <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium">
                 {item.company}
               </Link>
               {(item.deadline || alwaysShowDeadline) && (
@@ -63,10 +73,16 @@ export function BoardBox({
         </ul>
       )}
 
-      {seeMoreHref && (
-        <Link href={seeMoreHref} className="text-sm underline self-start">
-          {t.home.seeMore}
-        </Link>
+      {(seeMoreHref || action) && (
+        <div className="flex items-center gap-3">
+          {seeMoreHref && (
+            <Link href={seeMoreHref} className="text-sm underline">
+              {t.home.seeMore}
+            </Link>
+          )}
+          {/* ml-auto pushes it to the right edge, with or without "See more" */}
+          {action && <div className="ml-auto">{action}</div>}
+        </div>
       )}
       {children}
     </section>
