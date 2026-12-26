@@ -12,6 +12,7 @@ export function BoardBox({
   dir,
   toggleHref,
   seeMoreHref,
+  alwaysShowDeadline = false,
   children,
 }: {
   t: Dictionary;
@@ -22,6 +23,8 @@ export function BoardBox({
   dir: SortDir;
   toggleHref: string;
   seeMoreHref?: string;
+  /** Always show the deadline line, with "not set" when there is none (Announced box) */
+  alwaysShowDeadline?: boolean;
   children?: React.ReactNode;
 }) {
   const arrowLabel = `${sortLabel}: ${dir === "desc" ? t.home.sortDesc : t.home.sortAsc}`;
@@ -47,7 +50,9 @@ export function BoardBox({
               <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium underline">
                 {item.company}
               </Link>
-              {item.deadline && <div className="text-xs">{t.home.deadline}: {item.deadline}</div>}
+              {(item.deadline || alwaysShowDeadline) && (
+                <div className="text-xs">{t.home.deadline}: {item.deadline ?? t.home.noDeadline}</div>
+              )}
               {item.auditionDate && <div className="text-xs">{t.home.audition}: {item.auditionDate}</div>}
               {item.appliedAt && <div className="text-xs">{t.lists.appliedOn}: {item.appliedAt}</div>}
               {item.processedAt && (

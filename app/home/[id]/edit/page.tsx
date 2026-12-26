@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ApplicationForm } from "@/components/application-form";
 import { ConfirmButton } from "@/components/confirm-button";
+import { AcceptToAudition } from "@/components/accept-to-audition";
 import {
-  acceptToAudition,
   deleteApplication,
   deleteAudition,
   denyApplication,
@@ -62,14 +62,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
         <p className="text-sm">{t.edit.status}: {status}</p>
 
         {/* Accepted to audition: saves accepted = true and adds an audition (can be used again for another round) */}
-        <form action={acceptToAudition} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="id" value={application.id} />
-          <label htmlFor="audition_date" className="text-sm">{t.edit.auditionDate}</label>
-          <input id="audition_date" name="audition_date" type="date" required className="border rounded p-1" />
-          <button type="submit" className="border rounded px-3 py-1 text-sm">
-            {accepted === true ? t.edit.addAnotherAudition : t.edit.acceptedToAudition}
-          </button>
-        </form>
+        <AcceptToAudition applicationId={application.id} accepted={accepted === true} />
 
         {accepted !== false && (
           <form action={denyApplication}>

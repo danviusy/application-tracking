@@ -136,15 +136,21 @@ export function ApplicationForm({
 
       <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border rounded p-2" />
 
-      <label className="text-sm">{t.form.deadline}</label>
-      <input
-        name="application_deadline"
-        type="date"
-        defaultValue={a?.application_deadline ?? ""}
-        min={season?.start_date}
-        max={season?.end_date}
-        className="border rounded p-2"
-      />
+      {/* Only announced companies have a deadline. Unticking hides the field, and saving then clears the deadline. */}
+      {announced && (
+        <>
+          <label htmlFor="application_deadline" className="text-sm">{t.form.deadline}</label>
+          <input
+            id="application_deadline"
+            name="application_deadline"
+            type="date"
+            defaultValue={a?.application_deadline ?? ""}
+            min={season?.start_date}
+            max={season?.end_date}
+            className="border rounded p-2"
+          />
+        </>
+      )}
 
       <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border rounded p-2" />
 

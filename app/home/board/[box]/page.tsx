@@ -57,6 +57,7 @@ async function BoxContent({ params, searchParams }: { params: Params; searchPara
         items={items}
         total={total}
         dir={dir}
+        alwaysShowDeadline={box === "announced"}
         toggleHref={boxHref(box, season.id, dir === "desc" ? "asc" : "desc")} // back to page 1
       >
         <Pagination t={t} page={page} total={total} href={(p) => boxHref(box, season.id, dir, p)} />

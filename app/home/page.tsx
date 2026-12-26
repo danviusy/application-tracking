@@ -76,6 +76,7 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
         items={data[b].items}
         total={data[b].total}
         dir={dirs[b]}
+        alwaysShowDeadline={b === "announced"}
         toggleHref={homeHref(params, { [dirParam(b)]: nextDir })}
         seeMoreHref={
           data[b].total > BOARD_PREVIEW ? `/home/board/${b}?season=${season.id}${dirQuery}` : undefined
