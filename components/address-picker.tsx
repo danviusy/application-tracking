@@ -9,6 +9,7 @@ import {
   type MapMouseEvent,
 } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { countryLabel, matchCountry } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
 import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID, WORLD_CENTER, WORLD_RESTRICTION } from "@/lib/maps";
@@ -27,6 +28,8 @@ type Props = {
   initialPlaceId?: string | null;
   initialPosition?: LatLng | null;
   onResolved?: (place: ResolvedPlace) => void;
+  /** Draw the map into this element (e.g. another column). Left out: the map sits above the address field. */
+  mapContainer?: HTMLElement | null;
 };
 
 export function AddressPicker(props: Props) {
@@ -48,6 +51,7 @@ function AddressPickerInner({
   initialPlaceId,
   initialPosition,
   onResolved,
+  mapContainer,
 }: Props) {
   const { locale, t } = useI18n();
   const map = useMap(MAP_ID);
@@ -197,9 +201,41 @@ function AddressPickerInner({
     setSuggestions([]);
   };
 
+  // Map + "clear" button: shown above the address field, or in `mapContainer`
+  const mapPart = (
+    <>
+      {/* The map needs a height to be visible at all - restyle as you like */}
+      <div className="border overflow-hidden">
+        <Map
+          id={MAP_ID}
+          mapId={GOOGLE_MAPS_MAP_ID}
+          defaultCenter={initialPosition ?? WORLD_CENTER}
+          defaultZoom={initialPosition ? 15 : 2}
+          restriction={WORLD_RESTRICTION}
+          gestureHandling="greedy"
+          onClick={onMapClick}
+          style={{ height: 300 }}
+        >
+          <OneWorld mapId={MAP_ID} />
+          {position && (
+            <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
+          )}
+        </Map>
+      </div>
+
+      {position && (
+        <button type="button" onClick={clear} className="text-sm underline self-start">
+          {t.address.clear}
+        </button>
+      )}
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="address" className="text-sm">{t.address.label}</label>
+      {/* Not passed: map inline. Passed: drawn into that element once it exists. */}
+      {mapContainer === undefined ? mapPart : mapContainer && createPortal(mapPart, mapContainer)}
+
       <input
         id="address"
         name="address"
@@ -227,30 +263,6 @@ function AddressPickerInner({
       <input type="hidden" name="lat" value={position?.lat ?? ""} />
       <input type="hidden" name="lng" value={position?.lng ?? ""} />
 
-      {/* The map needs a height to be visible at all - restyle as you like */}
-      <div className="border overflow-hidden">
-        <Map
-          id={MAP_ID}
-          mapId={GOOGLE_MAPS_MAP_ID}
-          defaultCenter={initialPosition ?? WORLD_CENTER}
-          defaultZoom={initialPosition ? 15 : 2}
-          restriction={WORLD_RESTRICTION}
-          gestureHandling="greedy"
-          onClick={onMapClick}
-          style={{ height: 300 }}
-        >
-          <OneWorld mapId={MAP_ID} />
-          {position && (
-            <AdvancedMarker position={position} draggable onDragEnd={onMarkerDragEnd} />
-          )}
-        </Map>
-      </div>
-
-      {position && (
-        <button type="button" onClick={clear} className="text-sm underline self-start">
-          {t.address.clear}
-        </button>
-      )}
     </div>
   );
 }

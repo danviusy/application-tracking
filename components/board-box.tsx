@@ -36,7 +36,7 @@ export function BoardBox({
   const arrowLabel = `${sortLabel}: ${dir === "desc" ? t.home.sortDesc : t.home.sortAsc}`;
 
   return (
-    <section className={`default-border bg-emerald-200 p-3 flex flex-col gap-2 ${fixedHeight ? "h-[32rem]" : ""}`}>
+    <section className={`default-border bg-emerald-100 p-3 flex flex-col gap-2 ${fixedHeight ? "h-[32rem]" : ""}`}>
       <div className="flex justify-between items-center gap-2">
         <h3 className="font-semibold">
           {title} ({total})
@@ -56,7 +56,7 @@ export function BoardBox({
         // flex-1 + min-h-0 + overflow-hidden: takes the space that is left; cards that don't fit are cut off
         <ul className={`flex flex-col gap-2 ${fixedHeight ? "flex-1 min-h-0 overflow-hidden" : ""}`}>
           {items.map((item) => (
-            <li key={item.key} className="bg-emerald-50 default-border border p-2 ">
+            <li key={item.key} className="bg-white default-border green-border p-2 ">
               <Link href={`/home/${item.applicationId}/edit`} className="text-sm font-medium">
                 {item.company}
               </Link>

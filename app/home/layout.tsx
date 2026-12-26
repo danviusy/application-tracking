@@ -26,7 +26,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <I18nProvider locale={locale}>
-      <main className="min-h-screen bg-white flex flex-col items-center">
+      {/* vine-background (app/globals.css): vine down the right side */}
+      <main className="min-h-screen bg-white vine-background flex flex-col items-center">
         <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
           <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
             <div className="flex items-center gap-4">

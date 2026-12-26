@@ -71,7 +71,6 @@ const en = {
     saveChanges: "Save changes",
     addApplication: "Add application",
     companySection: "Company",
-    companyHint: "Pick an existing company or type a new name. Links and \"Announced\" belong to the company and are kept between seasons.",
     companyRenameHint: "Changing the name renames this company in every season. Links and \"Announced\" are shared between seasons too.",
     location: "Location",
     newLocation: "+ New location",
@@ -201,7 +200,6 @@ const en = {
   },
   import: {
     title: "Import from file",
-    help: "Excel (.xlsx, .xls), OpenDocument (.ods) or CSV. The first row is skipped (headers). Columns in this order:",
     columns:
       "Company, Country, City, Website, Audition link, Instagram, Deadline, Audition, Notes, Applied, Announced",
     chooseFile: "Choose file",
@@ -306,25 +304,24 @@ const no: Dictionary = {
     applied: "Søkt",
     announced: "Utlyst",
     saveChanges: "Lagre endringer",
-    addApplication: "Legg til søknad",
+    addApplication: "Legg til",
     companySection: "Kompani",
-    companyHint: "Velg et eksisterende kompani eller skriv et nytt navn. Lenker og «Utlyst» hører til kompaniet og beholdes mellom sesonger.",
     companyRenameHint: "Endrer du navnet, får kompaniet nytt navn i alle sesonger. Lenker og «Utlyst» deles også mellom sesonger.",
     location: "Sted",
     newLocation: "+ Nytt sted",
     locationLabel: "Navn på stedet (valgfritt)",
     unnamedLocation: "Sted uten navn",
     applicationSection: "Søknad denne sesongen",
-    appliedAt: "Søkt dato (tom = i dag)",
+    appliedAt: "Søkt dato",
   },
   address: {
     label: "Adresse",
-    placeholder: "Skriv en adresse, eller klikk i kartet",
+    placeholder: "Adresse",
     clear: "Fjern posisjon",
     missingKey: "Sett NEXT_PUBLIC_GOOGLE_MAPS_API_KEY i .env.local for å bruke kartet.",
   },
   newApplication: {
-    title: "Ny søknad",
+    title: "Legg til et kompani",
     needSeason: "Hver søknad tilhører en sesong.",
     createSeasonFirst: "Opprett en sesong først",
   },
@@ -438,7 +435,6 @@ const no: Dictionary = {
   },
   import: {
     title: "Importer fra fil",
-    help: "Excel (.xlsx, .xls), OpenDocument (.ods) eller CSV. Første rad hoppes over (overskrifter). Kolonner i denne rekkefølgen:",
     columns:
       "Kompani, Land, By, Link nettside, Link Audition, Instagram, Søknadsfrist, Audition, Notat, Søkt, Utlyst",
     chooseFile: "Velg fil",

@@ -105,7 +105,7 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
         {box("applied")}
       </div>
 
-      <details className="border p-3 bg-emerald-50" open={pastOpen}>
+      <details className="border p-3 bg-white" open={pastOpen}>
         <summary className="font-semibold cursor-pointer">{t.home.pastActivity}</summary>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
           {box("missed")}
@@ -119,7 +119,8 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
           <input type="hidden" name="season_id" value={season.id} />
           <ConfirmButton
             message={t.home.confirmDeleteAll(season.title)}
-            className="border border-red-600 text-red-600 px-3 py-1 text-sm"
+    
+            className="default-border danger-button px-3 py-1 text-sm"
           >
             {t.home.deleteAllInSeason}
           </ConfirmButton>

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { countryLabel, countryNames } from "@/lib/countries";
 import { useI18n } from "@/lib/i18n/client";
 import { saveApplication } from "@/lib/actions/applications";
+import { todayISO } from "@/lib/seasons";
 import type { ApplicationDetails, CompanyLocation, CompanyWithLocations, Season } from "@/lib/types";
 import { AddressPicker, type ResolvedPlace } from "@/components/address-picker";
 
@@ -46,12 +47,40 @@ export function ApplicationForm({
   const savedAnnounced = a?.company.announced ?? false;
   const [applied, setApplied] = useState(savedApplied);
   const [announced, setAnnounced] = useState(savedAnnounced);
-  const [seen, setSeen] = useState({ applied: savedApplied, announced: savedAnnounced });
-  if (seen.applied !== savedApplied || seen.announced !== savedAnnounced) {
-    setSeen({ applied: savedApplied, announced: savedAnnounced });
-    setApplied(savedApplied);
-    setAnnounced(savedAnnounced);
+  // The date fields are controlled too, and keep their value while their box is unticked:
+  // unticking and ticking again (before saving) brings back the date that was there.
+  const savedDeadline = a?.application_deadline ?? "";
+  const savedAppliedAt = a?.applied_at ?? "";
+  const [deadline, setDeadline] = useState(savedDeadline);
+  const [appliedAt, setAppliedAt] = useState(savedAppliedAt);
+
+  const saved = { applied: savedApplied, announced: savedAnnounced, deadline: savedDeadline, appliedAt: savedAppliedAt };
+  const [seen, setSeen] = useState(saved);
+  if (
+    seen.applied !== saved.applied ||
+    seen.announced !== saved.announced ||
+    seen.deadline !== saved.deadline ||
+    seen.appliedAt !== saved.appliedAt
+  ) {
+    setSeen(saved);
+    setApplied(saved.applied);
+    setAnnounced(saved.announced);
+    setDeadline(saved.deadline);
+    setAppliedAt(saved.appliedAt);
   }
+
+  // Ticking a box with an empty date fills in today's date
+  const onAnnouncedChange = (checked: boolean) => {
+    setAnnounced(checked);
+    if (!checked || deadline) return;
+    const today = todayISO();
+    // The deadline must be inside the season, so only use today if it is
+    if (!season || (today >= season.start_date && today <= season.end_date)) setDeadline(today);
+  };
+  const onAppliedChange = (checked: boolean) => {
+    setApplied(checked);
+    if (checked && !appliedAt) setAppliedAt(todayISO());
+  };
 
   const onCompanyChange = (name: string) => {
     setCompanyName(name);
@@ -69,103 +98,125 @@ export function ApplicationForm({
     }
   };
 
+  // The column-2 element the address picker's map is drawn into
+  const [mapSlot, setMapSlot] = useState<HTMLDivElement | null>(null);
+
   const locations = matched?.company_locations ?? [];
   const location = locations.find((l) => l.id === locationId);
 
   return (
-    <form action={saveApplication} className="flex flex-col gap-2 max-w-md">
+    <form action={saveApplication} className="flex flex-col gap-4 max-w-5xl">
       {a && <input type="hidden" name="id" value={a.id} />}
 
-      <label htmlFor="season_id" className="text-sm">{t.form.season}</label>
-      <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border p-2">
-        {seasons.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.title} ({s.start_date} – {s.end_date})
-          </option>
-        ))}
-      </select>
-
-      {/* --- Company (kept between seasons) --- */}
-      <h2 className="font-semibold text-lg mt-2">{t.form.companySection}</h2>
-      <p className="text-xs">{isEdit ? t.form.companyRenameHint : t.form.companyHint}</p>
-
-      <input
-        name="company"
-        value={companyName}
-        onChange={(e) => onCompanyChange(e.target.value)}
-        placeholder={t.form.company}
-        list={isEdit ? undefined : "company-options"}
-        autoComplete="off"
-        required
-        className="border p-2"
-      />
-      {!isEdit && (
-        <datalist id="company-options">
-          {companies.map((c) => (
-            <option key={c.id} value={c.name} />
+      <div className="flex flex-col gap-2 max-w-md">
+        <select id="season_id" name="season_id" value={seasonId} onChange={(e) => setSeasonId(e.target.value)} required className="border p-2">
+          {seasons.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title} ({s.start_date} – {s.end_date})
+            </option>
           ))}
-        </datalist>
-      )}
+        </select>
+      </div>
 
-      <input name="website_url" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.website} className="border p-2" />
-      <input name="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder={t.form.instagram} className="border p-2" />
-      <label className="flex gap-2 items-center">
-        <input name="announced" type="checkbox" checked={announced} onChange={(e) => setAnnounced(e.target.checked)} /> {t.form.announced}
-      </label>
-
-      {/* --- Location: only a choice when the company already has one --- */}
-      {locations.length > 0 && (
-        <>
-          <label htmlFor="location_id" className="text-sm">{t.form.location}</label>
-          <select id="location_id" name="location_id" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border p-2">
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {locationName(l, locale, t.form.unnamedLocation)}
-              </option>
-            ))}
-            <option value="">{t.form.newLocation}</option>
-          </select>
-        </>
-      )}
-
-      {/* Remounted when the company or location changes, so its fields reset */}
-      <LocationFields key={`${matchedId ?? "new"}-${locationId || "new"}`} location={location} />
-
-      {/* --- This season's application --- */}
-      <h2 className="font-semibold text-lg mt-2">{t.form.applicationSection}</h2>
-
-      <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border p-2" />
-
-      {/* Only announced companies have a deadline. Unticking hides the field, and saving then clears the deadline. */}
-      {announced && (
-        <>
-          <label htmlFor="application_deadline" className="text-sm">{t.form.deadline}</label>
+      {/* Two columns on wider screens, one column on phones */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* --- Column 1: company, location fields, this season's application --- */}
+        <div className="flex flex-col gap-2">
           <input
-            id="application_deadline"
-            name="application_deadline"
-            type="date"
-            defaultValue={a?.application_deadline ?? ""}
-            min={season?.start_date}
-            max={season?.end_date}
+            name="company"
+            value={companyName}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder={t.form.company}
+            list={isEdit ? undefined : "company-options"}
+            autoComplete="off"
+            required
             className="border p-2"
           />
-        </>
-      )}
+          {!isEdit && (
+            <datalist id="company-options">
+              {companies.map((c) => (
+                <option key={c.id} value={c.name} />
+              ))}
+            </datalist>
+          )}
 
-      <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border p-2" />
+          <input name="website_url" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.website} className="border p-2" />
+          <input name="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder={t.form.instagram} className="border p-2" />
+          <input name="audition_url" type="url" defaultValue={a?.audition_url ?? ""} placeholder={t.form.auditionLink} className="border p-2" />
 
-      <label className="flex gap-2 items-center">
-        <input name="applied" type="checkbox" checked={applied} onChange={(e) => setApplied(e.target.checked)} /> {t.form.applied}
-      </label>
-      {applied && (
-        <>
-          <label htmlFor="applied_at" className="text-sm">{t.form.appliedAt}</label>
-          <input id="applied_at" name="applied_at" type="date" defaultValue={a?.applied_at ?? ""} className="border p-2" />
-        </>
-      )}
+          {/* Only a choice when the company already has a location */}
+          {locations.length > 0 && (
+            <>
+              <label htmlFor="location_id" className="text-sm">{t.form.location}</label>
+              <select id="location_id" name="location_id" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="border p-2">
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {locationName(l, locale, t.form.unnamedLocation)}
+                  </option>
+                ))}
+                <option value="">{t.form.newLocation}</option>
+              </select>
+            </>
+          )}
+
+          {/* Address, city + country. Remounted when the company or location changes, so its fields
+              reset. Its map is drawn into column 2 (mapSlot), so it stays next to these fields. */}
+          <LocationFields
+            key={`${matchedId ?? "new"}-${locationId || "new"}`}
+            location={location}
+            mapContainer={mapSlot}
+          />
+
+          <textarea name="notes" defaultValue={a?.notes ?? ""} placeholder={t.form.notes} className="border p-2" />
+
+          {/* Two side-by-side columns: each checkbox with its date field below it when ticked */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <label className="flex gap-2 items-center">
+                <input name="announced" type="checkbox" checked={announced} onChange={(e) => onAnnouncedChange(e.target.checked)} /> {t.form.announced}
+              </label>
+              {/* Only announced companies have a deadline. Unticking hides the field, and saving then clears the deadline. */}
+              {announced && (
+                <>
+                  <label htmlFor="application_deadline" className="text-sm">{t.form.deadline}</label>
+                  <input
+                    id="application_deadline"
+                    name="application_deadline"
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    min={season?.start_date}
+                    max={season?.end_date}
+                    className="border p-2"
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="flex gap-2 items-center">
+                <input name="applied" type="checkbox" checked={applied} onChange={(e) => onAppliedChange(e.target.checked)} /> {t.form.applied}
+              </label>
+              {applied && (
+                <>
+                  <label htmlFor="applied_at" className="text-sm">{t.form.appliedAt}</label>
+                  <input id="applied_at" name="applied_at" type="date" value={appliedAt} onChange={(e) => setAppliedAt(e.target.value)} className="border p-2" />
+                </>
+              )}
+            </div>
+          </div>
+
+        </div>
+
+        {/* --- Column 2: map --- */}
+        <div className="flex flex-col gap-2">
+          {/* LocationFields draws the map in here (see mapSlot) */}
+          <div ref={setMapSlot} className="flex flex-col gap-2" />
+        </div>
+      </div>
 
       <div className="flex gap-3 items-center">
-        <button type="submit" className="bg-foreground text-background p-2 px-4">
+        <button type="submit" className="bg-emerald-600 default-border text-background p-2 px-4">
           {isEdit ? t.form.saveChanges : t.form.addApplication}
         </button>
         <Link href={seasonId ? `/home?season=${seasonId}` : "/home"} className="text-sm underline">
@@ -176,8 +227,15 @@ export function ApplicationForm({
   );
 }
 
-// Name, country, city and address of one location (a new one when `location` is undefined)
-export function LocationFields({ location }: { location?: CompanyLocation }) {
+// Address (with map), city and country of one location (a new one when `location` is undefined).
+// `mapContainer`: draw the map into that element instead of above the address field.
+export function LocationFields({
+  location,
+  mapContainer,
+}: {
+  location?: CompanyLocation;
+  mapContainer?: HTMLElement | null;
+}) {
   const { locale, t } = useI18n();
   const countryOptions = useMemo(() => countryNames(locale), [locale]);
 
@@ -195,32 +253,34 @@ export function LocationFields({ location }: { location?: CompanyLocation }) {
 
   return (
     <>
-      <input name="location_label" defaultValue={location?.label ?? ""} placeholder={t.form.locationLabel} className="border p-2" />
-
-      <input
-        name="country"
-        value={country}
-        onChange={(e) => setCountry(e.target.value)}
-        placeholder={t.form.country}
-        list="country-options"
-        autoComplete="off"
-        className="border p-2"
-      />
-      <datalist id="country-options">
-        {countryOptions.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-
-      <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.form.city} className="border p-2" />
-
+      {/* Map (here, or in mapContainer), then the address field */}
       <AddressPicker
         country={country}
         initialAddress={location?.address}
         initialPlaceId={location?.place_id}
         initialPosition={location?.lat != null && location?.lng != null ? { lat: location.lat, lng: location.lng } : null}
         onResolved={onResolved}
+        mapContainer={mapContainer}
       />
+
+      {/* City and country on one line; min-w-0 lets the inputs shrink to share it */}
+      <div className="flex gap-2">
+        <input name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.form.city} className="border p-2 flex-1 min-w-0" />
+        <input
+          name="country"
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          placeholder={t.form.country}
+          list="country-options"
+          autoComplete="off"
+          className="border p-2 flex-1 min-w-0"
+        />
+      </div>
+      <datalist id="country-options">
+        {countryOptions.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
     </>
   );
 }

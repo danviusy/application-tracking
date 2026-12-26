@@ -50,11 +50,11 @@
   }
 
   .green-border {
-    @apply border border-emerald-800; 
+    @apply border border-emerald-200; 
   }
 
   .light-green-border {
-    @apply border border-emerald-400; 
+    @apply border border-emerald-200; 
   }
 
   .colorless-border {
@@ -65,4 +65,12 @@
   .danger-button {
     @apply bg-red-500 text-white hover:bg-red-600;
   }
+}
+
+/* Vine decoration (public/vine-vertical.png) down the right side */
+.vine-background {
+  background-image: url("/vine-vertical.png");
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: auto 100vh; /* one screen tall */
 }
