@@ -14,6 +14,7 @@ const en = {
   nav: {
     appTitle: "Application tracking",
     logout: "Log out",
+    allCompanies: "All companies",
     // companies: "Companies",
     // applications: "Applications",
     language: "Language",
@@ -68,6 +69,7 @@ const en = {
     notes: "Notes",
     applied: "Applied",
     announced: "Announced",
+    project: "Project (not copied to new seasons)",
     saveChanges: "Save changes",
     addApplication: "Add application",
     companySection: "Company",
@@ -221,6 +223,18 @@ const en = {
       `Skipped because the company already has an application in this season: ${names}`,
     goToSeason: "Go to the season",
   },
+  search: {
+    title: "All companies",
+    placeholder: "Search companies…",
+    noResults: "No matches",
+    noApplication: "No application yet",
+    filter: "Filter",
+    filters: {
+      all: "All",
+      project: "Project",
+      noApplication: "No application",
+    },
+  },
   export: {
     title: "Export",
     format: "File type",
@@ -250,6 +264,7 @@ const no: Dictionary = {
   nav: {
     appTitle: "Cecilies kompanier!",
     logout: "Logg ut",
+    allCompanies: "Alle kompanier",
     // companies: "Kompanier",
     // pplications: "Søknader",
     language: "Språk",
@@ -290,7 +305,7 @@ const no: Dictionary = {
     sortAnsweredAt: "Svar dato",
     sortAuditionDate: "Audition-dato",
     confirmDeleteAll: (season: string) =>
-      `Slette ALLE søknader "${season}"? Dette kan ikke angres`,
+      `Slette ALLE kompanier "${season}"? Dette kan ikke angres`,
   },
   form: {
     season: "Sesong",
@@ -304,10 +319,11 @@ const no: Dictionary = {
     notes: "Notat",
     applied: "Søkt",
     announced: "Utlyst",
+    project: "Prosjekt",
     saveChanges: "Lagre endringer",
     addApplication: "Legg til",
     companySection: "Kompani",
-    companyRenameHint: "Endrer du navnet, får kompaniet nytt navn i alle sesonger. Lenker og «Utlyst» deles også mellom sesonger.",
+    companyRenameHint: "",
     location: "Sted",
     newLocation: "+ Nytt sted",
     locationLabel: "Navn på stedet (valgfritt)",
@@ -323,7 +339,7 @@ const no: Dictionary = {
   },
   newApplication: {
     title: "Legg til et kompani",
-    needSeason: "Hver søknad tilhører en sesong.",
+    needSeason: "Hvert kompani tilhører en sesong.",
     createSeasonFirst: "Opprett en sesong først",
   },
   edit: {
@@ -364,7 +380,7 @@ const no: Dictionary = {
   lists: {
     title: "Søknader",
     notApplied: "Ikke søkt",
-    applied: "Søkt – venter",
+    applied: "Søkt",
     processed: "Behandlet",
     allSeasons: "Alle sesonger",
     allAnswers: "Alle svar",
@@ -414,7 +430,7 @@ const no: Dictionary = {
     saveLocation: "Lagre sted",
     deleteLocation: "Slett",
     confirmDeleteLocation: (name: string) =>
-      `Slette stedet «${name}»? Søknader og auditioner som bruker det beholder dataene sine, men mister stedet.`,
+      `Slette stedet "${name}"? sikker?`,
     applicationsTitle: "Søknader",
     noApplications: "Ingen søknader ennå.",
   },
@@ -456,6 +472,18 @@ const no: Dictionary = {
     skippedExisting: (names: string) =>
       `Hoppet over fordi kompaniet allerede har en søknad i denne sesongen: ${names}`,
     goToSeason: "Gå til sesongen",
+  },
+  search: {
+    title: "Alle kompanier",
+    placeholder: "Søk",
+    noResults: "Ingen treff",
+    noApplication: "Ingen søknad ennå",
+    filter: "Filter",
+    filters: {
+      all: "Alle",
+      project: "Prosjekt",
+      noApplication: "Uten søknad",
+    },
   },
   export: {
     title: "Eksport",

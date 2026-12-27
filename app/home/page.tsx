@@ -9,6 +9,7 @@ import { SeasonSelect } from "@/components/season-select";
 import { pickDefaultSeason, todayISO } from "@/lib/seasons";
 import type { Season } from "@/lib/types";
 import { BoardBox } from "@/components/board-box";
+import { allCompaniesHref } from "@/lib/search";
 import {
   BOARD_PREVIEW,
   BOXES,
@@ -66,7 +67,6 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
 
   const box = (b: BoxKey, action?: React.ReactNode) => {
     const nextDir = dirs[b] === "desc" ? "asc" : undefined; // desc is the default, so leave it out
-    const dirQuery = dirs[b] === "asc" ? "&dir=asc" : "";
     return (
       <BoardBox
         key={b}
@@ -80,7 +80,9 @@ async function SeasonBoard({ season, t, params }: { season: Season; t: Dictionar
         fixedHeight={b !== "upcoming-auditions"} // upcoming auditions grows with its cards
         toggleHref={homeHref(params, { [dirParam(b)]: nextDir })}
         seeMoreHref={
-          data[b].total > BOARD_PREVIEW ? `/home/board/${b}?season=${season.id}${dirQuery}` : undefined
+          data[b].total > BOARD_PREVIEW
+            ? allCompaniesHref({ filter: b, season: season.id, dir: dirs[b] })
+            : undefined
         }
         action={action}
       />

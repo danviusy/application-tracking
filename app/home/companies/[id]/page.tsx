@@ -69,6 +69,9 @@ async function CompanyContent({ params, searchParams }: { params: Params; search
         <label className="flex gap-2 items-center">
           <input name="announced" type="checkbox" defaultChecked={company.announced} /> {t.companies.announced}
         </label>
+        <label className="flex gap-2 items-center">
+          <input name="project" type="checkbox" defaultChecked={company.project} /> {t.form.project}
+        </label>
 
         <div className="flex gap-3 items-center">
           <button type="submit" className="bg-foreground text-background p-2 px-4">

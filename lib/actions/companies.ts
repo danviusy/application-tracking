@@ -32,6 +32,7 @@ export async function updateCompany(formData: FormData) {
       instagram: text(formData, "instagram"),
       notes: text(formData, "notes"),
       announced: formData.get("announced") === "on",
+      project: formData.get("project") === "on",
     })
     .eq("id", id);
   if (error) {

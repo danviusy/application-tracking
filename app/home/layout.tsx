@@ -34,6 +34,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
               <Link href="/home" className="font-semibold">
                 {t.nav.appTitle}
               </Link>
+              <Link href="/home/all-companies" className="underline">
+                {t.nav.allCompanies}
+              </Link>
               {/* <Link href="/home/applications/not-applied" className="underline">
                 {t.nav.applications} 
               </Link> 

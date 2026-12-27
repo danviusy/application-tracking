@@ -6,6 +6,7 @@ export type Company = {
   instagram: string | null;
   notes: string | null;
   announced: boolean;
+  project: boolean; // not copied into new seasons
   created_at: string;
   updated_at: string;
 };

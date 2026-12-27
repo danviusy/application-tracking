@@ -22,8 +22,8 @@ import {
 } from "@/lib/maps";
 import { todayISO } from "@/lib/seasons";
 import { countryLabel } from "@/lib/countries";
+import { statusLabel } from "@/lib/status";
 import { useI18n } from "@/lib/i18n/client";
-import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { one, type MapCluster } from "@/lib/types";
 import {
   APPLICATION_ROW_SELECT,
@@ -335,14 +335,4 @@ function MarkerPreview({
       )}
     </InfoWindow>
   );
-}
-
-// Same buckets as the list view
-function statusLabel(a: Preview, today: string, t: Dictionary): string {
-  if (a.accepted === true) return t.map.status.accepted;
-  if (a.accepted === false) return t.map.status.denied;
-  if (a.applied) return t.map.status.applied;
-  if (a.application_deadline && a.application_deadline < today) return t.map.status.missed;
-  if (a.announced) return t.map.status.announced;
-  return t.map.status.notAnnounced;
 }

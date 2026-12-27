@@ -39,6 +39,8 @@ export function ApplicationForm({
 
   const [website, setWebsite] = useState(a?.company.website_url ?? "");
   const [instagram, setInstagram] = useState(a?.company.instagram ?? "");
+  // Company is a project: not copied into new seasons
+  const [project, setProject] = useState(a?.company.project ?? false);
   const [locationId, setLocationId] = useState(a?.location_id ?? "");
 
   // Controlled (not defaultChecked) so the boxes always show what was fetched: an
@@ -80,7 +82,10 @@ export function ApplicationForm({
   };
   const onAppliedChange = (checked: boolean) => {
     setApplied(checked);
-    if (checked && !appliedAt) setAppliedAt(todayISO());
+    if (!checked) return;
+    if (!appliedAt) setAppliedAt(todayISO());
+    // You can only apply to an announced company. Ticks it without filling in a deadline.
+    setAnnounced(true);
   };
 
   const onCompanyChange = (name: string) => {
@@ -92,6 +97,7 @@ export function ApplicationForm({
     if (match) {
       setWebsite(match.website_url ?? "");
       setInstagram(match.instagram ?? "");
+      setProject(match.project);
       setAnnounced(match.announced);
       setLocationId(match.company_locations[0]?.id ?? "");
     } else {
@@ -205,6 +211,10 @@ export function ApplicationForm({
               )}
             </div>
           </div>
+
+          <label className="flex gap-2 items-center">
+            <input name="project" type="checkbox" checked={project} onChange={(e) => setProject(e.target.checked)} /> {t.form.project}
+          </label>
 
         </div>
 

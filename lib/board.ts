@@ -1,10 +1,11 @@
 // The boxes on the season board. Each box is ONE database query that filters, sorts and
 // limits on the server, so the board loads only the rows it shows (5 per box) plus a count.
-// The "See more" pages (/home/board/[box]) use the same queries with pagination.
+// "See more" (/home/all-companies?filter=<box>) uses the same queries with pagination.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { todayISO } from "@/lib/seasons";
+import { containsPattern } from "@/lib/like";
 
 export const BOXES = [
   "upcoming-auditions",
@@ -95,7 +96,8 @@ type DeniedRaw = {
   applications: { id: string; application_deadline: string | null; companies: One<{ name: string }> };
 };
 
-// Loads rows [from, to] of one box, plus the box's total count
+// Loads rows [from, to] of one box, plus the box's total count.
+// `search`: only companies whose name contains this text (case-insensitive).
 export async function loadBox(
   supabase: SupabaseClient,
   box: BoxKey,
@@ -103,19 +105,22 @@ export async function loadBox(
   dir: SortDir,
   from: number,
   to: number,
+  search = "",
 ): Promise<{ items: BoardItem[]; total: number }> {
   const ascending = dir === "asc";
   const today = todayISO();
+  const pattern = search.trim() ? containsPattern(search) : null;
 
   // --- Auditions (sorted by audition date) ---
   if (box === "upcoming-auditions" || box === "past-auditions") {
-    const base = supabase
+    let base = supabase
       .from("auditions")
       .select(
-        "id, date, application_id, applications!inner(application_deadline, season_id, companies!applications_company_fkey(name))",
+        "id, date, application_id, applications!inner(application_deadline, season_id, companies!applications_company_fkey!inner(name))",
         { count: "exact" },
       )
       .eq("applications.season_id", seasonId);
+    if (pattern) base = base.ilike("applications.companies.name", pattern);
     const { data, count, error } = await (box === "upcoming-auditions"
       ? base.gte("date", today)
       : base.lt("date", today))
@@ -138,14 +143,16 @@ export async function loadBox(
 
   // --- Denied (sorted by when the answer came) ---
   if (box === "denied") {
-    const { data, count, error } = await supabase
+    let deniedQuery = supabase
       .from("processed_applications")
       .select(
-        "id, processed_at, applications!inner(id, application_deadline, season_id, companies!applications_company_fkey(name))",
+        "id, processed_at, applications!inner(id, application_deadline, season_id, companies!applications_company_fkey!inner(name))",
         { count: "exact" },
       )
       .eq("accepted", false)
-      .eq("applications.season_id", seasonId)
+      .eq("applications.season_id", seasonId);
+    if (pattern) deniedQuery = deniedQuery.ilike("applications.companies.name", pattern);
+    const { data, count, error } = await deniedQuery
       .order("processed_at", { ascending })
       .order("id")
       .range(from, to)
@@ -173,6 +180,7 @@ export async function loadBox(
     )
     .eq("season_id", seasonId)
     .is("processed_applications", null);
+  if (pattern) query = query.ilike("companies.name", pattern);
 
   const notPassed = `application_deadline.is.null,application_deadline.gte.${today}`;
   switch (box) {

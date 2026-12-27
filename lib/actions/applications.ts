@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { toStoredCountry } from "@/lib/countries";
 import { IMPORT_MAX_ROWS, type ImportPayload } from "@/lib/spreadsheet";
+import { escapeLike } from "@/lib/like";
 
 const DUPLICATE_MESSAGE = "This company already has an application in this season";
 
@@ -61,6 +62,14 @@ export async function saveApplication(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_application", { p: payload });
   if (error) throw new Error(error.code === "23505" ? DUPLICATE_MESSAGE : error.message);
+
+  // "Project" is saved separately (save_application doesn't know it). Company names are
+  // unique per user ignoring case, so an escaped ILIKE without wildcards hits exactly that one.
+  const { error: projectError } = await supabase
+    .from("companies")
+    .update({ project: formData.get("project") === "on" })
+    .ilike("name", escapeLike(payload.company!));
+  if (projectError) throw new Error(projectError.message);
 
   revalidatePath("/home");
   if (id) revalidatePath(`/home/${id}/edit`); // so the edit page shows the saved values next time

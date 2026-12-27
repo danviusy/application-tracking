@@ -16,6 +16,7 @@ const TITLES = {
   companies: (t: Dictionary) => t.companies.title,
   editCompany: (t: Dictionary) => t.companies.editTitle,
   applications: (t: Dictionary) => t.lists.title,
+  allCompanies: (t: Dictionary) => t.search.title,
 };
 
 export function PageTitle({ page }: { page: keyof typeof TITLES }) {
